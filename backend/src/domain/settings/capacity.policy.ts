@@ -13,14 +13,16 @@ export function assertValidCapacity(
     ocupados: number,
 
 ): void {
+    const label = tipoVehiculo === 'CARRO' ? 'carros' : 'motos';
+
     if(!Number.isInteger(capacidad)|| capacidad<0){
-        throw new BusinessValidationException(`La capacidad de ${tipoVehiculo} debe ser un numero entero mayor o igual a 0`,
+        throw new BusinessValidationException(`La capacidad de ${label} debe ser un número entero mayor o igual a 0.`,
         'INVALID_AMOUNT_OR_CAPACITY',
         );
     }
 
     if (capacidad<ocupados){
-        throw new BusinessValidationException(`La capacidad de ${tipoVehiculo} (${capacidad}) no puede ser menor que los cupos ocupados actualmente (${ocupados})`,
+        throw new BusinessValidationException(`La capacidad de ${label} (${capacidad}) no puede ser menor que los cupos ocupados actualmente (${ocupados}).`,
             'CAPACITY_BELOW_OCCUPIED',   
         );
     }
