@@ -1,7 +1,10 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool } from 'pg';
-import type { IDatabaseConnection } from '../../domain/ports/database-connection.port';
+import type {
+  IDatabaseConnection,
+  ITransactionConnection,
+} from '../../domain/ports/database-connection.port';
 import { getDatabaseConfig } from '../config/database.config';
 
 /**
@@ -32,6 +35,33 @@ export class PostgresConnectionAdapter
   ): Promise<T[]> {
     const result = await this.pool.query(sql, params);
     return result.rows as T[];
+  }
+
+  async transaction<T>(
+    work: (tx: ITransactionConnection) => Promise<T>,
+  ): Promise<T> {
+    const client = await this.pool.connect();
+    const tx: ITransactionConnection = {
+      query: async <R = Record<string, unknown>>(
+        sql: string,
+        params: unknown[] = [],
+      ): Promise<R[]> => {
+        const result = await client.query(sql, params);
+        return result.rows as R[];
+      },
+    };
+
+    try {
+      await client.query('BEGIN');
+      const result = await work(tx);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async checkConnection(): Promise<boolean> {

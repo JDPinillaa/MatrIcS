@@ -26,6 +26,7 @@ describe('HealthController & HTTP Integration', () => {
 
   const mockDbConnection: IDatabaseConnection = {
     query: jest.fn(),
+    transaction: jest.fn(),
     checkConnection: jest.fn().mockResolvedValue(true),
   };
 
