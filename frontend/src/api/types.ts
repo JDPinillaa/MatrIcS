@@ -45,6 +45,62 @@ export type SedeConfigDto = {
   activa: boolean
 }
 
+export type BandName = 'DIURNA' | 'NOCTURNA'
+
+export type TariffSettingDto = {
+  tipoVehiculo: VehicleType
+  franja: BandName
+  valor: number
+}
+
+export type TimeBandSettingDto = {
+  nombre: BandName
+  horaInicio: string
+  horaFin: string
+}
+
+export type CapacitySettingDto = {
+  tipoVehiculo: VehicleType
+  capacidadMaxima: number
+  ocupados: number
+  disponibles: number
+}
+
+export type SiteSettingsDto = {
+  sedeId: number
+  nombreSede: string
+  umbralConfianza: number
+  tarifas: TariffSettingDto[]
+  franjas: TimeBandSettingDto[]
+  cupos: CapacitySettingDto[]
+}
+
+export type UpdateTariffsRequest = {
+  carroDiurna: number
+  carroNocturna: number
+  motoDiurna: number
+  motoNocturna: number
+}
+
+export type UpdateTimeBandsRequest = {
+  diurnaInicio: string
+  diurnaFin: string
+  nocturnaInicio: string
+  nocturnaFin: string
+}
+
+export type UpdateCapacitiesRequest = {
+  capacidadCarros: number
+  capacidadMotos: number
+}
+
+/** Actualización atómica de toda la parametrización de la sede (HU-02). */
+export type UpdateConfigurationRequest = UpdateTariffsRequest &
+  UpdateTimeBandsRequest &
+  UpdateCapacitiesRequest & {
+    umbralConfianza: number
+  }
+
 export type EventoAccesoDto = {
   id: number
   sedeId: number
