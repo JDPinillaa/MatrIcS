@@ -6,6 +6,7 @@ import request from 'supertest';
 import { GetSiteSettingsUseCase } from '../../application/use-cases/settings/get-site-settings.use-case';
 import { siteSettingsFixture } from '../../application/use-cases/settings/site-settings.fixture';
 import { UpdateCapacitiesUseCase } from '../../application/use-cases/settings/update-capacities.use-case';
+import { UpdateSiteSettingsUseCase } from '../../application/use-cases/settings/update-site-settings.use-case';
 import { UpdateTariffsUseCase } from '../../application/use-cases/settings/update-tariffs.use-case';
 import { UpdateTimeBandsUseCase } from '../../application/use-cases/settings/update-time-bands.use-case';
 import { configureApp } from '../../bootstrap';
@@ -54,6 +55,7 @@ describe('SiteSettingsController HTTP Integration (HU-02)', () => {
         UpdateTariffsUseCase,
         UpdateTimeBandsUseCase,
         UpdateCapacitiesUseCase,
+        UpdateSiteSettingsUseCase,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
@@ -123,7 +125,10 @@ describe('SiteSettingsController HTTP Integration (HU-02)', () => {
       .expect(400);
 
     expect(response.body.code).toBe('TARIFF_NIGHT_NOT_LOWER');
-    expect(response.body.message).toContain('RN-02');
+    expect(response.body.message).toBe(
+      'La tarifa nocturna debe ser menor que la diurna.',
+    );
+    expect(response.body.message).not.toMatch(/RN-02|regla de negocio/i);
     expect(repository.updateTariffs).not.toHaveBeenCalled();
   });
 
@@ -149,19 +154,124 @@ describe('SiteSettingsController HTTP Integration (HU-02)', () => {
     expect(repository.updateCapacities).not.toHaveBeenCalled();
   });
 
+  it('PUT /cupos con capacidad fuera de rango devuelve un mensaje legible', async () => {
+    const response = await request(app.getHttpServer())
+      .put('/sedes/1/cupos')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ capacidadCarros: 2_000_000, capacidadMotos: 25 })
+      .expect(400);
+
+    const message = Array.isArray(response.body.message)
+      ? response.body.message.join(' ')
+      : response.body.message;
+    expect(message).toContain('La capacidad de carros');
+    expect(message).not.toContain('capacidadCarros');
+    expect(repository.updateCapacities).not.toHaveBeenCalled();
+  });
+
   it('PUT /franjas con un hueco entre franjas responde 400', async () => {
     await request(app.getHttpServer())
       .put('/sedes/1/franjas')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         diurnaInicio: '06:00',
-        diurnaFin: '17:59',
+        diurnaFin: '18:00',
         nocturnaInicio: '19:00',
-        nocturnaFin: '05:59',
+        nocturnaFin: '06:00',
       })
       .expect(400);
 
     expect(repository.updateTimeBands).not.toHaveBeenCalled();
+  });
+
+  it('Caso de Éxito HU-02: PUT /configuracion guarda tarifas, franjas, cupos y umbral atómicamente', async () => {
+    const body = {
+      carroDiurna: 10000,
+      carroNocturna: 7000,
+      motoDiurna: 0,
+      motoNocturna: 0,
+      diurnaInicio: '06:00',
+      diurnaFin: '18:00',
+      nocturnaInicio: '18:00',
+      nocturnaFin: '06:00',
+      capacidadCarros: 40,
+      capacidadMotos: 25,
+      umbralConfianza: 85,
+    };
+
+    await request(app.getHttpServer())
+      .put('/sedes/1/configuracion')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(body)
+      .expect(200);
+
+    expect(repository.updateAll).toHaveBeenCalledWith(1, body);
+  });
+
+  it('Caso de Error HU-02: PUT /configuracion con nocturna 11.000 responde 400 y no escribe nada', async () => {
+    const response = await request(app.getHttpServer())
+      .put('/sedes/1/configuracion')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        carroDiurna: 10000,
+        carroNocturna: 11000,
+        motoDiurna: 0,
+        motoNocturna: 0,
+        diurnaInicio: '06:00',
+        diurnaFin: '18:00',
+        nocturnaInicio: '18:00',
+        nocturnaFin: '06:00',
+        capacidadCarros: 40,
+        capacidadMotos: 25,
+        umbralConfianza: 80,
+      })
+      .expect(400);
+
+    expect(response.body.code).toBe('TARIFF_NIGHT_NOT_LOWER');
+    expect(response.body.message).toBe(
+      'La tarifa nocturna debe ser menor que la diurna.',
+    );
+    expect(repository.updateAll).not.toHaveBeenCalled();
+  });
+
+  it('PUT /configuracion rechaza capacidad negativa y umbral fuera de rango sin escribir', async () => {
+    await request(app.getHttpServer())
+      .put('/sedes/1/configuracion')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        carroDiurna: 10000,
+        carroNocturna: 7000,
+        motoDiurna: 0,
+        motoNocturna: 0,
+        diurnaInicio: '06:00',
+        diurnaFin: '18:00',
+        nocturnaInicio: '18:00',
+        nocturnaFin: '06:00',
+        capacidadCarros: -1,
+        capacidadMotos: 25,
+        umbralConfianza: 80,
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .put('/sedes/1/configuracion')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        carroDiurna: 10000,
+        carroNocturna: 7000,
+        motoDiurna: 0,
+        motoNocturna: 0,
+        diurnaInicio: '06:00',
+        diurnaFin: '18:00',
+        nocturnaInicio: '18:00',
+        nocturnaFin: '06:00',
+        capacidadCarros: 40,
+        capacidadMotos: 25,
+        umbralConfianza: 101,
+      })
+      .expect(400);
+
+    expect(repository.updateAll).not.toHaveBeenCalled();
   });
 
   it('el rol OPERADOR recibe 403 y sin token 401', async () => {
@@ -169,6 +279,24 @@ describe('SiteSettingsController HTTP Integration (HU-02)', () => {
       .put('/sedes/1/tarifas')
       .set('Authorization', `Bearer ${operadorToken}`)
       .send({ carroDiurna: 4000, carroNocturna: 2500, motoDiurna: 0, motoNocturna: 0 })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .put('/sedes/1/configuracion')
+      .set('Authorization', `Bearer ${operadorToken}`)
+      .send({
+        carroDiurna: 4000,
+        carroNocturna: 2500,
+        motoDiurna: 0,
+        motoNocturna: 0,
+        diurnaInicio: '06:00',
+        diurnaFin: '18:00',
+        nocturnaInicio: '18:00',
+        nocturnaFin: '06:00',
+        capacidadCarros: 40,
+        capacidadMotos: 25,
+        umbralConfianza: 80,
+      })
       .expect(403);
 
     await request(app.getHttpServer()).get('/sedes/1/configuracion').expect(401);

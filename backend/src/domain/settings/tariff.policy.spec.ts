@@ -14,6 +14,12 @@ describe ('Politica de tarifas', () =>{
         expect(()=> assertValidTariffs(base)).not.toThrow();
     });
 
+    it('acepta carro exento cuando ambas tarifas están en $0', ()=>{
+        expect(()=>
+            assertValidTariffs({...base, carroDiurna: 0, carroNocturna: 0}),
+        ).not.toThrow();
+    });
+
     it('acepta moto con valor positivo si la nocturna es menor', ()=>{
         expect(()=>
             assertValidTariffs({...base, motoDiurna: 1000, motoNocturna:500}),
@@ -24,18 +30,20 @@ describe ('Politica de tarifas', () =>{
         (nocturna) =>{
             const input = {...base, carroNocturna: nocturna};
             expect(() => assertValidTariffs(input)).toThrow(BusinessValidationException);
-            expect(()=> assertValidTariffs(input)).toThrow(/RN-02/);
+            expect(() => assertValidTariffs(input)).toThrow(
+                'La tarifa nocturna debe ser menor que la diurna.',
+            );
         },
     );
 
     it('rechaza moto positiva con nocturna >=diurna y moto 0/500', ()=>{
         expect(()=>
             assertValidTariffs({...base, motoDiurna:1000, motoNocturna:1000})
-        ).toThrow(/RN-02/);
+        ).toThrow('La tarifa nocturna debe ser menor que la diurna.');
         expect(()=>
             assertValidTariffs({...base, motoDiurna: 0, motoNocturna:500}),
 
-        ).toThrow(/RN-02/);
+        ).toThrow('La tarifa nocturna debe ser menor que la diurna.');
     });
 
     it('rechaza tarifas negativas', ()=>{

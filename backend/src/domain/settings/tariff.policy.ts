@@ -24,13 +24,13 @@ export function assertValidTariffPair(
         
     }
 
-    const isExemptMotorcycle = tipoVehiculo === 'MOTO' && diurna === 0 && nocturna === 0;
-    if(isExemptMotorcycle){
+    const isExempt = diurna === 0 && nocturna === 0;
+    if(isExempt){
         return;
     }
 
     if(nocturna>=diurna){
-        throw new BusinessValidationException(`Violación de la regla de negocio RN-02: La tarifa nocturna de ${tipoVehiculo} ($${nocturna}) debe ser estrictamente menor que la diurna ($${diurna}).`,
+        throw new BusinessValidationException('La tarifa nocturna debe ser menor que la diurna.',
             'TARIFF_NIGHT_NOT_LOWER',
         );
     }
