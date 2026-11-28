@@ -115,10 +115,7 @@ export function AppLayout() {
 
       <nav aria-label="Menú principal" className="border-b border-line">
         <div className="mx-auto flex w-full max-w-[1440px] items-center gap-6 px-6 sm:px-8">
-          <p className="hidden text-xs font-semibold tracking-wide text-ink-muted uppercase lg:block">
-            Panel operativo
-          </p>
-          <ul className="ml-auto flex items-center gap-2 overflow-x-auto py-3">
+          <ul className="flex items-center gap-2 overflow-x-auto py-3">
             {MAIN_NAV.map((item) => (
               <li key={item.to} className="shrink-0">
                 <NavLink to={item.to} className={navLinkClass}>
