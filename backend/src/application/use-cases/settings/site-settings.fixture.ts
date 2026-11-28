@@ -11,8 +11,8 @@ export const siteSettingsFixture: SiteSettings = {
     { tipoVehiculo: 'MOTO', franja: 'NOCTURNA', valor: 0 },
   ],
   franjas: [
-    { nombre: 'DIURNA', horaInicio: '06:00:00', horaFin: '17:59:00' },
-    { nombre: 'NOCTURNA', horaInicio: '18:00:00', horaFin: '05:59:00' },
+    { nombre: 'DIURNA', horaInicio: '06:00:00', horaFin: '18:00:00' },
+    { nombre: 'NOCTURNA', horaInicio: '18:00:00', horaFin: '06:00:00' },
   ],
   cupos: [
     { tipoVehiculo: 'CARRO', capacidadMaxima: 50, ocupados: 12, disponibles: 38 },

@@ -81,13 +81,13 @@ describe('GenerateDailyChargeUseCase - motor de cobro por día operativo (HU-05)
       {
         franja: 'DIURNA',
         horaInicio: '06:00:00',
-        horaFin: '17:59:00',
+        horaFin: '18:00:00',
         valor: 4000,
       },
       {
         franja: 'NOCTURNA',
         horaInicio: '18:00:00',
-        horaFin: '05:59:00',
+        horaFin: '06:00:00',
         valor: 2500,
       },
     ],
@@ -95,13 +95,13 @@ describe('GenerateDailyChargeUseCase - motor de cobro por día operativo (HU-05)
       {
         franja: 'DIURNA',
         horaInicio: '06:00:00',
-        horaFin: '17:59:00',
+        horaFin: '18:00:00',
         valor: 0,
       },
       {
         franja: 'NOCTURNA',
         horaInicio: '18:00:00',
-        horaFin: '05:59:00',
+        horaFin: '06:00:00',
         valor: 0,
       },
     ],
