@@ -35,6 +35,7 @@ describe('SiteSettingsController HTTP Integration (HU-02)', () => {
       updateTariffs: jest.fn().mockResolvedValue(undefined),
       updateTimeBands: jest.fn().mockResolvedValue(undefined),
       updateCapacities: jest.fn().mockResolvedValue(undefined),
+      updateAll: jest.fn().mockResolvedValue(undefined),
     };
 
     const moduleRef = await Test.createTestingModule({

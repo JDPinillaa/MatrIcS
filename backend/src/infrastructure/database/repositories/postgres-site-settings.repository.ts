@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { VehicleType } from '../../../domain/access/access.types';
+import { DomainConflictException } from '../../../domain/exceptions/domain-conflict.exception';
+import { DomainNotFoundException } from '../../../domain/exceptions/domain-not-found.exception';
 import {
   DATABASE_CONNECTION_PORT,
   type IDatabaseConnection,
@@ -9,6 +11,7 @@ import type {
   BandName,
   CapacitiesInput,
   SiteSettings,
+  SiteSettingsUpdateInput,
   TariffsInput,
   TimeBandsInput,
 } from '../../../domain/settings/site-settings.types';
@@ -33,6 +36,55 @@ interface CupoRow {
   capacidad_maxima: string | number;
   ocupados: string | number;
 }
+
+interface UpdatedRow {
+  id: string | number;
+}
+
+// La sede del MVP siempre configura 2 franjas, 2 tipos de vehículo y 4 tarifas.
+const EXPECTED_TARIFF_ROWS = 4;
+const EXPECTED_BAND_ROWS = 2;
+const EXPECTED_CAPACITY_ROWS = 2;
+
+const UPDATE_TARIFFS_SQL = `UPDATE tarifas t
+   SET valor = v.valor
+   FROM franjas_horarias fh,
+        tipos_vehiculo tv,
+        (VALUES
+           ('DIURNA',   'CARRO', $2::numeric),
+           ('NOCTURNA', 'CARRO', $3::numeric),
+           ('DIURNA',   'MOTO',  $4::numeric),
+           ('NOCTURNA', 'MOTO',  $5::numeric)
+        ) AS v (franja, tipo, valor)
+   WHERE t.franja_id = fh.id
+     AND t.tipo_vehiculo_id = tv.id
+     AND fh.sede_id = $1
+     AND fh.nombre = v.franja
+     AND tv.codigo = v.tipo
+   RETURNING t.id`;
+
+const UPDATE_TIME_BANDS_SQL = `UPDATE franjas_horarias fh
+   SET hora_inicio = v.inicio::time,
+       hora_fin = v.fin::time
+   FROM (VALUES
+           ('DIURNA',   $2::text, $3::text),
+           ('NOCTURNA', $4::text, $5::text)
+        ) AS v (nombre, inicio, fin)
+   WHERE fh.sede_id = $1
+     AND fh.nombre = v.nombre
+   RETURNING fh.id`;
+
+const UPDATE_CAPACITIES_SQL = `UPDATE cupos c
+   SET capacidad_maxima = v.capacidad
+   FROM tipos_vehiculo tv,
+        (VALUES
+           ('CARRO', $2::int),
+           ('MOTO',  $3::int)
+        ) AS v (tipo, capacidad)
+   WHERE c.tipo_vehiculo_id = tv.id
+     AND c.sede_id = $1
+     AND tv.codigo = v.tipo
+   RETURNING c.id`;
 
 @Injectable()
 export class PostgresSiteSettingsRepository implements ISiteSettingsRepository {
@@ -110,66 +162,101 @@ export class PostgresSiteSettingsRepository implements ISiteSettingsRepository {
   }
 
   async updateTariffs(sedeId: number, input: TariffsInput): Promise<void> {
-    await this.db.query(
-      `UPDATE tarifas t
-       SET valor = v.valor
-       FROM franjas_horarias fh,
-            tipos_vehiculo tv,
-            (VALUES
-               ('DIURNA',   'CARRO', $2::numeric),
-               ('NOCTURNA', 'CARRO', $3::numeric),
-               ('DIURNA',   'MOTO',  $4::numeric),
-               ('NOCTURNA', 'MOTO',  $5::numeric)
-            ) AS v (franja, tipo, valor)
-       WHERE t.franja_id = fh.id
-         AND t.tipo_vehiculo_id = tv.id
-         AND fh.sede_id = $1
-         AND fh.nombre = v.franja
-         AND tv.codigo = v.tipo`,
-      [
+    await this.db.transaction(async (tx) => {
+      const updated = await tx.query<UpdatedRow>(UPDATE_TARIFFS_SQL, [
         sedeId,
         input.carroDiurna,
         input.carroNocturna,
         input.motoDiurna,
         input.motoNocturna,
-      ],
-    );
+      ]);
+      this.assertRowsUpdated(updated, EXPECTED_TARIFF_ROWS, 'tarifas');
+    });
   }
 
   async updateTimeBands(sedeId: number, input: TimeBandsInput): Promise<void> {
-    await this.db.query(
-      `UPDATE franjas_horarias fh
-       SET hora_inicio = v.inicio::time,
-           hora_fin = v.fin::time
-       FROM (VALUES
-               ('DIURNA',   $2::text, $3::text),
-               ('NOCTURNA', $4::text, $5::text)
-            ) AS v (nombre, inicio, fin)
-       WHERE fh.sede_id = $1
-         AND fh.nombre = v.nombre`,
-      [
+    await this.db.transaction(async (tx) => {
+      const updated = await tx.query<UpdatedRow>(UPDATE_TIME_BANDS_SQL, [
         sedeId,
         input.diurnaInicio,
         input.diurnaFin,
         input.nocturnaInicio,
         input.nocturnaFin,
-      ],
-    );
+      ]);
+      this.assertRowsUpdated(updated, EXPECTED_BAND_ROWS, 'franjas horarias');
+    });
   }
 
-  async updateCapacities(sedeId: number, input: CapacitiesInput): Promise<void> {
-    await this.db.query(
-      `UPDATE cupos c
-       SET capacidad_maxima = v.capacidad
-       FROM tipos_vehiculo tv,
-            (VALUES
-               ('CARRO', $2::int),
-               ('MOTO',  $3::int)
-            ) AS v (tipo, capacidad)
-       WHERE c.tipo_vehiculo_id = tv.id
-         AND c.sede_id = $1
-         AND tv.codigo = v.tipo`,
-      [sedeId, input.capacidadCarros, input.capacidadMotos],
-    );
+  async updateCapacities(
+    sedeId: number,
+    input: CapacitiesInput,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const updated = await tx.query<UpdatedRow>(UPDATE_CAPACITIES_SQL, [
+        sedeId,
+        input.capacidadCarros,
+        input.capacidadMotos,
+      ]);
+      this.assertRowsUpdated(updated, EXPECTED_CAPACITY_ROWS, 'cupos');
+    });
+  }
+
+  async updateAll(
+    sedeId: number,
+    input: SiteSettingsUpdateInput,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const sede = await tx.query<UpdatedRow>(
+        `UPDATE sedes
+         SET umbral_confianza = $2
+         WHERE id = $1 AND activa = TRUE
+         RETURNING id`,
+        [sedeId, input.umbralConfianza],
+      );
+      if (sede.length === 0) {
+        throw new DomainNotFoundException(
+          `No se encontró una sede activa con id ${sedeId}.`,
+          'SITE_NOT_FOUND',
+        );
+      }
+
+      const tarifas = await tx.query<UpdatedRow>(UPDATE_TARIFFS_SQL, [
+        sedeId,
+        input.carroDiurna,
+        input.carroNocturna,
+        input.motoDiurna,
+        input.motoNocturna,
+      ]);
+      const franjas = await tx.query<UpdatedRow>(UPDATE_TIME_BANDS_SQL, [
+        sedeId,
+        input.diurnaInicio,
+        input.diurnaFin,
+        input.nocturnaInicio,
+        input.nocturnaFin,
+      ]);
+      const cupos = await tx.query<UpdatedRow>(UPDATE_CAPACITIES_SQL, [
+        sedeId,
+        input.capacidadCarros,
+        input.capacidadMotos,
+      ]);
+
+      // Cualquier desajuste lanza y revierte la transacción completa.
+      this.assertRowsUpdated(tarifas, EXPECTED_TARIFF_ROWS, 'tarifas');
+      this.assertRowsUpdated(franjas, EXPECTED_BAND_ROWS, 'franjas horarias');
+      this.assertRowsUpdated(cupos, EXPECTED_CAPACITY_ROWS, 'cupos');
+    });
+  }
+
+  private assertRowsUpdated(
+    rows: readonly UpdatedRow[],
+    expected: number,
+    resource: string,
+  ): void {
+    if (rows.length !== expected) {
+      throw new DomainConflictException(
+        `La configuración de ${resource} de la sede está incompleta: se esperaban ${expected} registros y se actualizaron ${rows.length}.`,
+        'SITE_SETTINGS_INCOMPLETE',
+      );
+    }
   }
 }

@@ -10,6 +10,7 @@ describe('UpdateCapacitiesUseCase (HU-02)', () => {
       updateTariffs: jest.fn(),
       updateTimeBands: jest.fn(),
       updateCapacities: jest.fn().mockResolvedValue(undefined),
+      updateAll: jest.fn(),
     };
     return { useCase: new UpdateCapacitiesUseCase(repository), repository };
   }

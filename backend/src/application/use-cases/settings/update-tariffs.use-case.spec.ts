@@ -19,6 +19,7 @@ describe('UpdateTariffsUseCase (HU-02)', () => {
       updateTariffs: jest.fn().mockResolvedValue(undefined),
       updateTimeBands: jest.fn(),
       updateCapacities: jest.fn(),
+      updateAll: jest.fn(),
     };
     return { useCase: new UpdateTariffsUseCase(repository), repository };
   }

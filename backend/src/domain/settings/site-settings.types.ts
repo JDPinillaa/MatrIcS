@@ -51,3 +51,11 @@ export interface CapacitiesInput{
     capacidadCarros: number;
     capacidadMotos: number;
 }
+
+/** Actualización atómica de toda la parametrización de la sede (HU-02). */
+export interface SiteSettingsUpdateInput
+    extends TariffsInput,
+        TimeBandsInput,
+        CapacitiesInput {
+    umbralConfianza: number;
+}

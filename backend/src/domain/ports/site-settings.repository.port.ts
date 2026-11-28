@@ -1,6 +1,7 @@
 import type{
     CapacitiesInput,
     SiteSettings,
+    SiteSettingsUpdateInput,
     TariffsInput,
     TimeBandsInput,
 } from '../settings/site-settings.types';
@@ -17,4 +18,6 @@ export interface ISiteSettingsRepository {
     updateTariffs(sedeId:number, input: TariffsInput): Promise<void>;
     updateTimeBands(sedeId:number, input: TimeBandsInput): Promise<void>;
     updateCapacities(sedeId:number, input: CapacitiesInput): Promise<void>;
+    /** Aplica tarifas, franjas, cupos y umbral en una sola transacción. */
+    updateAll(sedeId:number, input: SiteSettingsUpdateInput): Promise<void>;
 }
