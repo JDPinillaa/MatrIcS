@@ -13,12 +13,14 @@ const VARIANT_CLASSES: Record<ToastVariant, string> = {
   error: 'border-feedback-error-line bg-feedback-error-soft',
   success: 'border-line-strong bg-surface',
   info: 'border-brand-300 bg-brand-100',
+  warning: 'border-feedback-alert-line bg-feedback-alert-soft',
 }
 
 const VARIANT_DOT_CLASSES: Record<ToastVariant, string> = {
   error: 'bg-feedback-error',
   success: 'bg-feedback-success',
   info: 'bg-feedback-info',
+  warning: 'bg-feedback-alert',
 }
 
 let nextToastId = 0

@@ -28,8 +28,8 @@ INSERT INTO franjas_horarias(sede_id, nombre, hora_inicio, hora_fin)
 SELECT s.id, f.nombre, f.hora_inicio, f.hora_fin
 FROM sedes AS s
 CROSS JOIN (VALUES
-    ('DIURNA', TIME '06:00', TIME '17:59'),
-    ('NOCTURNA', TIME '18:00', TIME '05:59')
+    ('DIURNA', TIME '06:00', TIME '18:00'),
+    ('NOCTURNA', TIME '18:00', TIME '06:00')
 ) AS f (nombre, hora_inicio, hora_fin)
 WHERE s.nombre = 'Sede Principal';
 

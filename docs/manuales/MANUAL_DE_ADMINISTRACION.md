@@ -20,6 +20,7 @@ El sistema controla el acceso mediante dos roles definidos en la tabla `roles`:
 | Modificar franjas horarias (`PUT /sedes/{id}/franjas`) | **No (403)** | **Sí** |
 | Modificar capacidad máxima de cupos (`PUT /sedes/{id}/cupos`) | **No (403)** | **Sí** |
 | Modificar umbral de confianza LPR (`PUT /sedes/{id}/umbral-confianza`) | **No (403)** | **Sí** |
+| Guardar toda la configuración en una sola transacción (`PUT /sedes/{id}/configuracion`) | **No (403)** | **Sí** |
 
 ### 1.2. Usuarios Semilla Iniciales
 Creados automáticamente por `database/init/02-seed.sql` con hash `bcrypt` (`pgcrypto`):
@@ -36,6 +37,7 @@ Al modificar la configuración desde el panel de Administración:
 - **Día operativo (`S-02`):** va de `06:00:00` a `05:59:59` del día siguiente (`America/Bogota`).
 - **Cupos (`F-07`):** la capacidad máxima debe ser `>= 0` y no puede fijarse por debajo del número de vehículos actualmente ocupados (`ck_cupos_ocupados`).
 - **Umbral de confianza (`F-06`):** porcentaje entre `0` y `100` (por defecto `80.00`). Lecturas por debajo de este umbral pausan la barrera y exigen intervención manual del operador.
+- **Guardado atómico:** el panel de Administración envía tarifas, franjas, cupos y umbral en una única petición (`PUT /sedes/{id}/configuracion`). Si cualquier regla falla, no se persiste ninguna sección y la base de datos queda consistente.
 
 ---
 

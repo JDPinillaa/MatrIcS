@@ -115,6 +115,45 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+    put:
+      tags:
+        - Administración
+      summary: Guarda tarifas, franjas, cupos y umbral en una sola transacción
+      description: >
+        Actualización atómica de toda la parametrización de la sede. Valida
+        RN-01, RN-02, la cobertura de las 24 horas por las franjas y que los
+        cupos no queden por debajo de la ocupación actual. Si cualquier
+        validación o escritura falla, no se persiste ninguna sección.
+      operationId: actualizarConfiguracion
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SedeIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarConfiguracionRequest'
+      responses:
+        '200':
+          description: Configuración actualizada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionSedeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /sedes/{sedeId}/tarifas:
     put:
@@ -161,6 +200,9 @@ paths:
       tags:
         - Administración
       summary: Configura los horarios de inicio y fin de las franjas DIURNA y NOCTURNA
+      description: >
+        La hora de inicio es inclusiva y la hora de fin es exclusiva. Las dos
+        franjas deben ser contiguas y cubrir juntas las 24 horas del día.
       operationId: actualizarFranjas
       security:
         - bearerAuth: []
@@ -627,7 +669,7 @@ components:
             statusCode: 400
             error: Bad Request
             code: BUSINESS_RULE_VIOLATION
-            message: La tarifa nocturna debe ser estrictamente menor que la tarifa diurna
+            message: La tarifa nocturna debe ser menor que la diurna
             timestamp: '2026-11-16T21:00:00.000Z'
             path: /sedes/1/tarifas
     Unauthorized:
@@ -811,7 +853,8 @@ components:
           example: '06:00:00'
         horaFin:
           type: string
-          example: '17:59:59'
+          description: Hora de fin exclusiva; debe coincidir con el inicio de la otra franja.
+          example: '18:00:00'
 
     CupoDto:
       type: object
@@ -889,13 +932,15 @@ components:
           example: '06:00:00'
         diurnaFin:
           type: string
-          example: '17:59:59'
+          description: Hora de fin exclusiva de la franja diurna.
+          example: '18:00:00'
         nocturnaInicio:
           type: string
           example: '18:00:00'
         nocturnaFin:
           type: string
-          example: '05:59:59'
+          description: Hora de fin exclusiva de la franja nocturna.
+          example: '06:00:00'
 
     ActualizarCuposRequest:
       type: object
@@ -909,6 +954,23 @@ components:
           type: integer
           minimum: 0
           example: 25
+
+    ActualizarConfiguracionRequest:
+      description: >
+        Parametrización completa de la sede. Se valida y persiste como una sola
+        unidad; si una sección falla no se guarda ninguna.
+      allOf:
+        - $ref: '#/components/schemas/ActualizarTarifasRequest'
+        - $ref: '#/components/schemas/ActualizarFranjasRequest'
+        - $ref: '#/components/schemas/ActualizarCuposRequest'
+        - type: object
+          required: [umbralConfianza]
+          properties:
+            umbralConfianza:
+              type: number
+              minimum: 0
+              maximum: 100
+              example: 80
 
     ActualizarUmbralConfianzaRequest:
       type: object

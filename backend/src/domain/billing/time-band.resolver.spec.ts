@@ -12,13 +12,13 @@ describe('Resolución de franja horaria (HU-05)', () => {
     {
       franja: 'DIURNA',
       horaInicio: '06:00:00',
-      horaFin: '17:59:00',
+      horaFin: '18:00:00',
       valor: 4000,
     },
     {
       franja: 'NOCTURNA',
       horaInicio: '18:00:00',
-      horaFin: '05:59:00',
+      horaFin: '06:00:00',
       valor: 2500,
     },
   ];
@@ -60,8 +60,8 @@ describe('Resolución de franja horaria (HU-05)', () => {
     const band = { horaInicio: '08:00', horaFin: '12:00' };
 
     expect(isWithinTimeBand(bogota('2026-11-21T07:59:59'), band)).toBe(false);
-    expect(isWithinTimeBand(bogota('2026-11-21T12:00:59'), band)).toBe(true);
-    expect(isWithinTimeBand(bogota('2026-11-21T12:01:00'), band)).toBe(false);
+    expect(isWithinTimeBand(bogota('2026-11-21T11:59:59'), band)).toBe(true);
+    expect(isWithinTimeBand(bogota('2026-11-21T12:00:00'), band)).toBe(false);
   });
 
   it('retorna null si ninguna franja cubre la hora del ingreso', () => {

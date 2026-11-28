@@ -236,10 +236,41 @@ describe('LanePage — HU-04 Validación manual por umbral de confianza', () => 
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            id: 1,
-            nombre: 'Sede Principal',
+            sedeId: 1,
+            nombreSede: 'Sede Principal',
             umbralConfianza: 80,
-            activa: true,
+            tarifas: [
+              { tipoVehiculo: 'CARRO', franja: 'DIURNA', valor: 4000 },
+              { tipoVehiculo: 'CARRO', franja: 'NOCTURNA', valor: 2500 },
+              { tipoVehiculo: 'MOTO', franja: 'DIURNA', valor: 0 },
+              { tipoVehiculo: 'MOTO', franja: 'NOCTURNA', valor: 0 },
+            ],
+            franjas: [
+              {
+                nombre: 'DIURNA',
+                horaInicio: '06:00:00',
+                horaFin: '18:00:00',
+              },
+              {
+                nombre: 'NOCTURNA',
+                horaInicio: '18:00:00',
+                horaFin: '06:00:00',
+              },
+            ],
+            cupos: [
+              {
+                tipoVehiculo: 'CARRO',
+                capacidadMaxima: 50,
+                ocupados: 12,
+                disponibles: 38,
+              },
+              {
+                tipoVehiculo: 'MOTO',
+                capacidadMaxima: 30,
+                ocupados: 5,
+                disponibles: 25,
+              },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -247,10 +278,41 @@ describe('LanePage — HU-04 Validación manual por umbral de confianza', () => 
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            id: 1,
-            nombre: 'Sede Principal',
+            sedeId: 1,
+            nombreSede: 'Sede Principal',
             umbralConfianza: 85,
-            activa: true,
+            tarifas: [
+              { tipoVehiculo: 'CARRO', franja: 'DIURNA', valor: 4000 },
+              { tipoVehiculo: 'CARRO', franja: 'NOCTURNA', valor: 2500 },
+              { tipoVehiculo: 'MOTO', franja: 'DIURNA', valor: 0 },
+              { tipoVehiculo: 'MOTO', franja: 'NOCTURNA', valor: 0 },
+            ],
+            franjas: [
+              {
+                nombre: 'DIURNA',
+                horaInicio: '06:00:00',
+                horaFin: '18:00:00',
+              },
+              {
+                nombre: 'NOCTURNA',
+                horaInicio: '18:00:00',
+                horaFin: '06:00:00',
+              },
+            ],
+            cupos: [
+              {
+                tipoVehiculo: 'CARRO',
+                capacidadMaxima: 50,
+                ocupados: 12,
+                disponibles: 38,
+              },
+              {
+                tipoVehiculo: 'MOTO',
+                capacidadMaxima: 30,
+                ocupados: 5,
+                disponibles: 25,
+              },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),

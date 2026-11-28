@@ -24,7 +24,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   403: 'No tienes permisos para realizar esta acción.',
   404: 'No se encontró el recurso solicitado.',
   409: 'La operación entra en conflicto con el estado actual del sistema.',
-  422: 'Los datos enviados no cumplen las reglas del negocio.',
+  422: 'Los datos enviados no son válidos. Revísalos e intenta de nuevo.',
   500: 'Ocurrió un error interno en el servidor.',
   503: 'El servidor no está disponible en este momento.',
 }

@@ -27,8 +27,9 @@ export function secondsOfDayInBogota(instant: Date): number {
 
 /**
  * Indica si un instante cae dentro de la franja.
- * La hora fin se toma como el último minuto completo de la franja (17:59 → hasta 17:59:59),
- * y se soportan franjas que cruzan la medianoche (p. ej. NOCTURNA 18:00 a 05:59).
+ * La hora de inicio es inclusiva y la hora fin es exclusiva (06:00–18:00 cubre
+ * hasta 17:59:59), y se soportan franjas que cruzan la medianoche
+ * (p. ej. NOCTURNA 18:00 a 06:00).
  */
 export function isWithinTimeBand(
   instant: Date,
@@ -36,15 +37,17 @@ export function isWithinTimeBand(
 ): boolean {
   const now = secondsOfDayInBogota(instant);
   const start = parseTimeOfDay(band.horaInicio);
-  const rawEnd = parseTimeOfDay(band.horaFin);
-  // Si la hora fin no trae segundos (17:59 o 17:59:00), cubre el minuto completo.
-  const end = rawEnd % 60 === 0 ? rawEnd + 59 : rawEnd;
+  const end = parseTimeOfDay(band.horaFin);
 
-  if (start <= end) {
-    return now >= start && now <= end;
+  if (start === end) {
+    return false;
   }
 
-  return now >= start || now <= end;
+  if (start < end) {
+    return now >= start && now < end;
+  }
+
+  return now >= start || now < end;
 }
 
 /**
