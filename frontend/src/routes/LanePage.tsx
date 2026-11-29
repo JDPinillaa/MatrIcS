@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { NavLink } from 'react-router'
 import {
   getSedeConfidenceThreshold,
@@ -7,9 +7,11 @@ import {
   registerExit,
   validateManualAccess,
 } from '../api/access-api'
+import { recognizePlate } from '../api/lpr-api'
 import type {
   AccessEventType,
   EventoAccesoDto,
+  ResultadoReconocimientoPlaca,
   VehicleType,
 } from '../api/types'
 import { useSession } from '../auth/use-session'
@@ -22,6 +24,13 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { TextField } from '../components/ui/TextField'
 import { isApiError } from '../lib/api-error'
 import { cx } from '../lib/cx'
+import {
+  ACCEPTED_MEDIA_TYPES,
+  frameFileName,
+  getMediaKind,
+  prepareFramesForOcr,
+} from '../lib/media-frames'
+import type { MediaKind } from '../lib/media-frames'
 import { classifyPlate } from '../lib/plate'
 import { ROUTES } from '../navigation/routes'
 
@@ -32,6 +41,17 @@ type PendingManualValidation = {
   suggestedPlate: string
   confidence: number
   motivo: string
+}
+
+/** Prefiere la lectura que sí trae placa y, entre ellas, la de mayor confianza. */
+function isBetterReading(
+  candidate: ResultadoReconocimientoPlaca,
+  current: ResultadoReconocimientoPlaca,
+): boolean {
+  if (Boolean(candidate.placa) !== Boolean(current.placa)) {
+    return Boolean(candidate.placa)
+  }
+  return candidate.confianza > current.confianza
 }
 
 function formatHour(isoString: string): string {
@@ -70,6 +90,20 @@ export function LanePage() {
   const [manualError, setManualError] = useState<string | null>(null)
 
   const [recentEvents, setRecentEvents] = useState<EventoAccesoDto[]>([])
+
+  const [mediaFile, setMediaFile] = useState<File | null>(null)
+  const [mediaKind, setMediaKind] = useState<MediaKind | null>(null)
+  const [mediaPreviewUrl, setMediaPreviewUrl] = useState<string | null>(null)
+  const [isReadingOcr, setIsReadingOcr] = useState<boolean>(false)
+  const [ocrSummary, setOcrSummary] = useState<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (mediaPreviewUrl) {
+        URL.revokeObjectURL(mediaPreviewUrl)
+      }
+    }
+  }, [mediaPreviewUrl])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -198,6 +232,135 @@ export function LanePage() {
       }
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handleMediaChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    setReadingError(null)
+    setOcrSummary(null)
+    const file = event.target.files?.[0] ?? null
+
+    if (!file) {
+      setMediaFile(null)
+      setMediaKind(null)
+      setMediaPreviewUrl(null)
+      return
+    }
+
+    const kind = getMediaKind(file)
+    if (!kind) {
+      setMediaFile(null)
+      setMediaKind(null)
+      setMediaPreviewUrl(null)
+      setReadingError(
+        'Formato no soportado. Sube una foto (.jpg, .png) o un video (.mp4, .webm, .mov).',
+      )
+      return
+    }
+
+    setMediaFile(file)
+    setMediaKind(kind)
+    setMediaPreviewUrl(URL.createObjectURL(file))
+  }
+
+  const applyOcrResult = (
+    best: ResultadoReconocimientoPlaca,
+    framesSent: number,
+  ): void => {
+    const plate = best.placa ?? ''
+    if (best.placa) {
+      setPlateInput(best.placa)
+    }
+    setConfidenceInput(String(best.confianza))
+    setOcrSummary(
+      mediaKind === 'video'
+        ? `Se analizaron ${framesSent} fotogramas del video; se usó la mejor lectura.`
+        : null,
+    )
+
+    const needsManual =
+      !best.placa || best.requiereValidacionManual || best.confianza < threshold
+
+    if (needsManual) {
+      const motivo =
+        best.detalle ??
+        `Confianza OCR (${best.confianza}%) inferior al umbral configurado (${threshold}%). Requiere validación manual del operador.`
+      setState('CERRADA')
+      setReason(motivo)
+      setPendingManual({
+        tipoEvento: 'ENTRADA',
+        suggestedPlate: plate,
+        confidence: best.confianza,
+        motivo,
+      })
+      setManualPlateInput(plate)
+      notify({
+        title: 'Validación manual requerida',
+        description: motivo,
+        variant: 'info',
+      })
+      return
+    }
+
+    setPendingManual(null)
+    notify({
+      title: 'Placa leída con OCR',
+      description: `${best.placa} · ${best.confianza}% de confianza. Ahora registra el ingreso o la salida.`,
+      variant: 'success',
+    })
+  }
+
+  const handleReadWithOcr = async (): Promise<void> => {
+    if (!mediaFile) {
+      setReadingError('Primero sube una foto o un video del vehículo.')
+      return
+    }
+
+    setReadingError(null)
+    setManualError(null)
+    setOcrSummary(null)
+    setIsReadingOcr(true)
+
+    try {
+      const frames = await prepareFramesForOcr(mediaFile)
+      let best: ResultadoReconocimientoPlaca | null = null
+      let framesSent = 0
+
+      for (const [index, frame] of frames.entries()) {
+        const result = await recognizePlate(
+          frame,
+          frameFileName(mediaFile, index, frames.length),
+        )
+        framesSent += 1
+        if (!best || isBetterReading(result, best)) {
+          best = result
+        }
+        // Si ya hay una lectura confiable no hace falta seguir mandando fotogramas.
+        if (
+          best.placa &&
+          !best.requiereValidacionManual &&
+          best.confianza >= threshold
+        ) {
+          break
+        }
+      }
+
+      if (!best) {
+        setReadingError('No se pudo obtener ninguna imagen del archivo.')
+        return
+      }
+
+      applyOcrResult(best, framesSent)
+    } catch (cause) {
+      if (isApiError(cause)) {
+        setReadingError(cause.userMessage)
+      } else if (cause instanceof Error) {
+        setReadingError(cause.message)
+      } else {
+        setReadingError('No se pudo leer la placa. Intenta con otra imagen.')
+      }
+    } finally {
+      setIsReadingOcr(false)
     }
   }
 
@@ -428,6 +591,58 @@ export function LanePage() {
               </span>
             </div>
           </div>
+
+          <section
+            aria-label="Lectura desde foto o video"
+            className="flex flex-col gap-3 border-t border-line pt-4"
+          >
+            <label
+              htmlFor="lpr-media"
+              className="text-xs leading-4 font-semibold tracking-[0.6px] text-ink-muted uppercase"
+            >
+              Foto o video del vehículo
+            </label>
+            <input
+              id="lpr-media"
+              name="lprMedia"
+              type="file"
+              accept={ACCEPTED_MEDIA_TYPES}
+              onChange={handleMediaChange}
+              disabled={isReadingOcr}
+              className="block w-full text-sm text-ink file:mr-3 file:rounded-control file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink hover:file:bg-surface-muted"
+            />
+
+            {mediaPreviewUrl && mediaKind === 'video' ? (
+              <video
+                src={mediaPreviewUrl}
+                controls
+                muted
+                aria-label="Vista previa del video"
+                className="max-h-48 w-full rounded-control border border-line bg-black object-contain"
+              />
+            ) : null}
+            {mediaPreviewUrl && mediaKind === 'image' ? (
+              <img
+                src={mediaPreviewUrl}
+                alt="Vista previa de la foto"
+                className="max-h-48 w-full rounded-control border border-line object-contain"
+              />
+            ) : null}
+
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!mediaFile || isReadingOcr || isSubmitting}
+              onClick={() => void handleReadWithOcr()}
+              className="min-h-10 w-full"
+            >
+              {isReadingOcr ? 'Leyendo placa…' : 'Leer con OCR'}
+            </Button>
+
+            {ocrSummary ? (
+              <p className="text-xs leading-4 text-ink-muted">{ocrSummary}</p>
+            ) : null}
+          </section>
 
           <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2">
             <TextField
