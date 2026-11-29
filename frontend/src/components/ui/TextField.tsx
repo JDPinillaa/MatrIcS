@@ -7,6 +7,12 @@ export type TextFieldProps = ComponentPropsWithoutRef<'input'> & {
   hint?: string
   error?: string
   trailingSlot?: ReactNode
+  /**
+   * Mantiene el borde rojo y `aria-invalid`, pero delega el texto del error
+   * al contenedor. Útil cuando el mensaje debe ocupar toda la fila sin mover
+   * los controles que están al lado.
+   */
+  hideErrorText?: boolean
 }
 
 export function TextField({
@@ -14,6 +20,7 @@ export function TextField({
   hint,
   error,
   trailingSlot,
+  hideErrorText = false,
   id,
   className,
   ...rest
@@ -21,7 +28,8 @@ export function TextField({
   const generatedId = useId()
   const inputId = id ?? generatedId
   const hintId = hint ? `${inputId}-hint` : undefined
-  const errorId = error ? `${inputId}-error` : undefined
+  const errorId =
+    error && !hideErrorText ? `${inputId}-error` : undefined
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
 
   return (
@@ -51,7 +59,7 @@ export function TextField({
           {hint}
         </p>
       ) : null}
-      {error ? (
+      {error && !hideErrorText ? (
         <p id={errorId} className="text-xs font-medium text-feedback-error" role="alert">
           {error}
         </p>

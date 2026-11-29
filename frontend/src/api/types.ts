@@ -126,6 +126,7 @@ export type CobroSummaryDto = {
   estado: 'PENDIENTE' | 'PAGADO' | 'EXENTO' | 'ANULADO'
   generadoEn: string
   pagadoEn: string | null
+  metodoPago?: PaymentMethod | null
 }
 
 export type RegistroAccesoRequest = {
@@ -164,4 +165,23 @@ export type ResultadoValidacionManualResponse = {
   motivo: string
   evento: EventoAccesoDto | null
   cobro: CobroSummaryDto | null
+}
+
+export type PaymentMethod = 'EFECTIVO' | 'DATAFONO' | 'QR_BRE_B'
+
+export type RegistrarPagoRequest = {
+  cobroId: number
+  llaveIdempotencia: string
+  metodo: PaymentMethod
+}
+
+export type PagoResponseDto = {
+  pagoId: number
+  cobroId: number
+  monto: number
+  metodo: PaymentMethod
+  llaveIdempotencia: string
+  paseVigenteHasta: string
+  pagadoEn: string
+  idempotenteReutilizado: boolean
 }

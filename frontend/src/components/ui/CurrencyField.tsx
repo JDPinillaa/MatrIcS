@@ -10,6 +10,8 @@ export type CurrencyFieldProps = {
   error?: string
   disabled?: boolean
   inputClassName?: string
+  /** Muestra la etiqueta encima del campo; por defecto queda solo para lectores de pantalla. */
+  labelVisible?: boolean
 }
 
 export function CurrencyField({
@@ -19,6 +21,7 @@ export function CurrencyField({
   error,
   disabled,
   inputClassName,
+  labelVisible = false,
 }: CurrencyFieldProps) {
   const inputId = useId()
   const errorId = error ? `${inputId}-error` : undefined
@@ -29,7 +32,14 @@ export function CurrencyField({
 
   return (
     <div className="flex w-full flex-col gap-1">
-      <label htmlFor={inputId} className="sr-only">
+      <label
+        htmlFor={inputId}
+        className={
+          labelVisible
+            ? 'text-xs leading-4 font-semibold tracking-[0.6px] text-ink-muted uppercase'
+            : 'sr-only'
+        }
+      >
         {label}
       </label>
       <div
