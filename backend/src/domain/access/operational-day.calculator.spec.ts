@@ -1,4 +1,7 @@
-import { calculateOperationalDay } from './operational-day.calculator';
+import {
+  calculateOperationalDay,
+  calculateOperationalDayClose,
+} from './operational-day.calculator';
 
 describe('calculateOperationalDay (Supuesto S-02: 06:00 a 05:59 America/Bogota)', () => {
   it('asigna un ingreso a las 02:30 AM del martes (Bogotá) al día operativo del lunes', () => {
@@ -24,5 +27,24 @@ describe('calculateOperationalDay (Supuesto S-02: 06:00 a 05:59 America/Bogota)'
   it('maneja correctamente el cambio de año en madrugada (01-ene 03:00 -> 31-dic)', () => {
     const newYearEarlyMorning = new Date('2026-01-01T03:00:00-05:00');
     expect(calculateOperationalDay(newYearEarlyMorning)).toBe('2025-12-31');
+  });
+});
+
+describe('calculateOperationalDayClose (RN-03: pase vigente hasta 05:59:59)', () => {
+  it('cierra el día operativo 2026-11-21 a las 05:59:59.999 del 22 en Bogotá', () => {
+    const close = calculateOperationalDayClose('2026-11-21');
+    expect(close.toISOString()).toBe('2026-11-22T10:59:59.999Z');
+  });
+
+  it('un reingreso a las 05:59:59 del día siguiente calendario sigue dentro del día operativo', () => {
+    const reentry = new Date('2026-11-22T05:59:59.500-05:00');
+    expect(calculateOperationalDay(reentry)).toBe('2026-11-21');
+    expect(reentry.getTime()).toBeLessThanOrEqual(
+      calculateOperationalDayClose('2026-11-21').getTime(),
+    );
+  });
+
+  it('rechaza un día operativo con formato inválido', () => {
+    expect(() => calculateOperationalDayClose('21/11/2026')).toThrow(RangeError);
   });
 });

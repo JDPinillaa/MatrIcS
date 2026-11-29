@@ -1,3 +1,5 @@
+import type { PaymentMethod } from '../billing/payment.types';
+
 export type VehicleType = 'CARRO' | 'MOTO';
 
 export type AccessEventType = 'ENTRADA' | 'SALIDA';
@@ -63,4 +65,6 @@ export interface CobroSummary {
   estado: ChargeStatus;
   generadoEn: string;
   pagadoEn: string | null;
+  /** Método del pago asociado, si el cobro ya fue pagado. */
+  metodoPago?: PaymentMethod | null;
 }

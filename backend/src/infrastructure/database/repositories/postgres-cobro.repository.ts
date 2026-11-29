@@ -102,6 +102,7 @@ export class PostgresCobroRepository implements ICobroRepository {
           ? row.generado_en.toISOString()
           : new Date(row.generado_en).toISOString(),
       pagadoEn: null,
+      metodoPago: null,
     };
   }
 }

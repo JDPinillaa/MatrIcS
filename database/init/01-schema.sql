@@ -145,8 +145,8 @@ CREATE TABLE pagos (
     CONSTRAINT fk_pagos_cobro              FOREIGN KEY (cobro_id) REFERENCES cobros (id),
     CONSTRAINT fk_pagos_usuario            FOREIGN KEY (usuario_id) REFERENCES usuarios (id),
     CONSTRAINT ck_pagos_monto              CHECK (monto > 0),
-    -- Por ahora solo efectivo (MVP). Se amplía al integrar la pasarela.
-    CONSTRAINT ck_pagos_metodo             CHECK (metodo IN ('EFECTIVO'))
+    -- MVP: se registra el método elegido sin integración real con pasarela.
+    CONSTRAINT ck_pagos_metodo             CHECK (metodo IN ('EFECTIVO', 'DATAFONO', 'QR_BRE_B'))
 );
 
 CREATE TABLE cupos (
