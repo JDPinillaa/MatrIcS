@@ -91,6 +91,10 @@ const CHECK_CONSTRAINT_MAP: Record<string, ErrorDescriptor> = {
     code: 'INVALID_AMOUNT_OR_CAPACITY',
     message: 'El monto del pago debe ser mayor que cero',
   },
+  ck_pagos_metodo: {
+    code: 'INVALID_PAYMENT_METHOD',
+    message: 'El método de pago no es válido',
+  },
   ck_sedes_umbral: {
     code: 'INVALID_CONFIDENCE_RANGE',
     message: 'El umbral de confianza debe estar entre 0 y 100',

@@ -60,7 +60,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}
-        className="-mr-1 -mt-1 rounded-control p-1 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+        className="-mt-1 -mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
         aria-label="Cerrar notificación"
       >
         <svg

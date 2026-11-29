@@ -16,3 +16,21 @@ export function calculateOperationalDay(instant: Date): string {
   const day = String(shifted.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/**
+ * Instante de cierre del día operativo (RN-03): el último milisegundo antes de
+ * las 06:00:00 del día calendario siguiente en `America/Bogota`.
+ *
+ * Para el día operativo `2026-11-21` el pase es válido hasta
+ * `2026-11-22T05:59:59.999-05:00` (10:59:59.999Z), de modo que un reingreso a
+ * las 05:59:59 del mismo día operativo sigue reconocido.
+ */
+export function calculateOperationalDayClose(operationalDay: string): Date {
+  const start = new Date(`${operationalDay}T06:00:00-05:00`);
+  if (Number.isNaN(start.getTime())) {
+    throw new RangeError(
+      `Día operativo inválido: "${operationalDay}". Use el formato YYYY-MM-DD.`,
+    );
+  }
+  return new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1);
+}

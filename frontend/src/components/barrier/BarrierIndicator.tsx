@@ -19,10 +19,54 @@ const VEHICLE_LABEL: Record<VehicleType, string> = {
   MOTO: 'Moto',
 }
 
-const STATUS_ICON_SRC: Record<BarrierState, string> = {
-  ABIERTA: '/icons/status-open.svg',
-  CERRADA: '/icons/status-closed.svg',
-  LLENO: '/icons/status-full.svg',
+/**
+ * Iconos inline y centrados. Los SVG originales dibujaban el punto/X en la
+ * esquina superior izquierda (viewBox 20×20), por eso el texto del badge
+ * parecía quedar más abajo que el icono.
+ */
+function BarrierStatusIcon({ state }: { state: BarrierState }) {
+  const commonProps = {
+    viewBox: '0 0 20 20',
+    'aria-hidden': true,
+    className: 'h-5 w-5 shrink-0',
+  } as const
+
+  if (state === 'ABIERTA') {
+    return (
+      <svg {...commonProps}>
+        <circle cx="10" cy="10" r="5" fill="currentColor" />
+      </svg>
+    )
+  }
+
+  if (state === 'CERRADA') {
+    return (
+      <svg
+        {...commonProps}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      >
+        <path d="M5 5l10 10M15 5L5 15" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg
+      {...commonProps}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M10 3.5 17 16H3L10 3.5Z" />
+      <path d="M10 8v3.5" />
+      <path d="M10 14v.01" />
+    </svg>
+  )
 }
 
 /**
@@ -51,17 +95,11 @@ export function BarrierIndicator({ state, reason, vehicleType, className }: Barr
         </div>
         <span
           className={cx(
-            'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] leading-[18px] font-semibold uppercase',
+            'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] leading-[18px] font-semibold whitespace-nowrap uppercase',
             BARRIER_BADGE_CLASSES[presentation.tone],
           )}
         >
-          <img
-            src={STATUS_ICON_SRC[state]}
-            alt=""
-            width={20}
-            height={20}
-            className="block size-5 shrink-0"
-          />
+          <BarrierStatusIcon state={state} />
           {presentation.label}
         </span>
       </div>
@@ -165,13 +203,19 @@ export function BarrierIndicator({ state, reason, vehicleType, className }: Barr
           isOpen ? 'text-barrier-open' : 'text-ink-muted',
         )}
       >
-        <img
-          src={isOpen ? '/icons/info-open.svg' : '/icons/info-muted.svg'}
-          alt=""
-          width={20}
-          height={20}
-          className="block size-5 shrink-0"
-        />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          className="h-4 w-4 shrink-0"
+        >
+          <circle cx="10" cy="10" r="8" />
+          <path d="M10 9v4.5" />
+          <path d="M10 6.2v.01" />
+        </svg>
         <span>{explanation}</span>
       </p>
     </div>

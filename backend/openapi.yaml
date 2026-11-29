@@ -1106,6 +1106,11 @@ components:
           format: date-time
           nullable: true
           description: Fecha y hora del pago en caja proveniente de pagos.pagado_en si aplica (HU-08)
+        metodoPago:
+          type: string
+          enum: [EFECTIVO, DATAFONO, QR_BRE_B]
+          nullable: true
+          description: Método del pago registrado, si el cobro ya fue pagado.
 
     ResultadoIngresoResponse:
       type: object
@@ -1182,7 +1187,10 @@ components:
           example: 550e8400-e29b-41d4-a716-446655440000
         metodo:
           type: string
-          enum: [EFECTIVO]
+          enum: [EFECTIVO, DATAFONO, QR_BRE_B]
+          description: >
+            Método elegido por el operador. En el MVP Datáfono y QR Bre-B se
+            registran localmente, sin integración real con pasarela.
           example: EFECTIVO
 
     PagoResponse:
@@ -1199,6 +1207,7 @@ components:
           example: 4000
         metodo:
           type: string
+          enum: [EFECTIVO, DATAFONO, QR_BRE_B]
           example: EFECTIVO
         llaveIdempotencia:
           type: string
@@ -1206,7 +1215,10 @@ components:
         paseVigenteHasta:
           type: string
           format: date-time
-          example: '2026-11-17T05:59:59.000Z'
+          description: >
+            Último instante del día operativo del cobro en America/Bogota
+            (05:59:59.999 del día calendario siguiente), expresado en UTC.
+          example: '2026-11-22T10:59:59.999Z'
         pagadoEn:
           type: string
           format: date-time

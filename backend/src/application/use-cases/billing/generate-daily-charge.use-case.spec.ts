@@ -226,6 +226,36 @@ describe('GenerateDailyChargeUseCase - motor de cobro por día operativo (HU-05)
     expect(createSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('Caso RN-03: tras pagar, un reingreso antes de las 05:59:59 reconoce el pase y no genera otro cobro', async () => {
+    const { engine, cobros, createSpy } = buildEngine();
+
+    const cobroPagado = await engine.generateOnEntry({
+      sedeId: 1,
+      eventoIngresoId: 22,
+      placa: 'ABC123',
+      tipoVehiculo: 'CARRO',
+      fechaHora: bogota('2026-11-21T10:00:00'),
+    });
+    expect(cobroPagado).not.toBeNull();
+    cobroPagado!.estado = 'PAGADO';
+    cobroPagado!.pagadoEn = '2026-11-21T15:00:00.000Z';
+
+    // Sale y vuelve a entrar a las 05:59:59 del día calendario siguiente:
+    // sigue dentro del mismo día operativo y su pase está vigente.
+    const reingreso = await engine.generateOnEntry({
+      sedeId: 1,
+      eventoIngresoId: 23,
+      placa: 'ABC123',
+      tipoVehiculo: 'CARRO',
+      fechaHora: bogota('2026-11-22T05:59:59'),
+    });
+
+    expect(reingreso).toEqual(cobroPagado);
+    expect(reingreso?.estado).toBe('PAGADO');
+    expect(cobros.rows).toHaveLength(1);
+    expect(createSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('un ingreso desde las 06:00 del día siguiente genera un cobro nuevo (nuevo día operativo)', async () => {
     const { engine, cobros } = buildEngine();
 
