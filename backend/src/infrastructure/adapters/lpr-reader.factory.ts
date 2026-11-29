@@ -27,7 +27,7 @@ export class LprReaderFactory {
         configService.get<string>('OCR_SERVICE_URL', 'http://localhost:8000') ??
         'http://localhost:8000';
       const parsedTimeout = Number(
-        configService.get<string>('OCR_TIMEOUT_MS', '5000'),
+        configService.get<string>('OCR_TIMEOUT_MS', '25000'),
       );
       const parsedConfidence = Number(
         configService.get<string>('OCR_MIN_CONFIDENCE', '80'),
@@ -38,7 +38,7 @@ export class LprReaderFactory {
         timeoutMs:
           Number.isFinite(parsedTimeout) && parsedTimeout > 0
             ? parsedTimeout
-            : 5000,
+            : 25000,
         minConfidence:
           Number.isFinite(parsedConfidence) &&
           parsedConfidence >= 0 &&

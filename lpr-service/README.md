@@ -1,6 +1,6 @@
 # MatrIcS — Microservicio LPR / OCR (HU-09)
 
-Microservicio opcional en **Python + FastAPI + EasyOCR** para extraer placas colombianas (`AAA123`, `AAA12A`, `AAA12`) y su porcentaje de confianza desde una imagen `.jpg` o `.png`.
+Microservicio opcional en **Python + FastAPI + EasyOCR** para extraer placas colombianas (`AAA123`, `AAA12A`, `AAA12`) y su porcentaje de confianza desde una imagen `.jpg`, `.png` o `.webp`.
 
 ## Arranque local
 
@@ -20,7 +20,7 @@ En `backend/.env`:
 ```dotenv
 LPR_MODE=ocr
 OCR_SERVICE_URL=http://localhost:8000
-OCR_TIMEOUT_MS=5000
+OCR_TIMEOUT_MS=25000
 ```
 
 Si el microservicio está apagado o responde con timeout, el `FastApiOcrAdapter` en `backend/` activa automáticamente el **respaldo local (Plan B)** devolviendo `requiereValidacionManual: true` para que el operador continúe sin interrumpir el carril.

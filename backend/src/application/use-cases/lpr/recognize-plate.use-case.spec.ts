@@ -38,6 +38,41 @@ describe('RecognizePlateUseCase (HU-09)', () => {
     expect(recognizer.recognize).toHaveBeenCalledWith(validJpg);
   });
 
+  it('acepta imágenes .webp válidas', async () => {
+    const { useCase, recognizer } = buildUseCase();
+    const webp: OcrImageInput = {
+      originalname: 'carro_ABC123.webp',
+      mimetype: 'image/webp',
+      size: 2048,
+      buffer: Buffer.from('RIFF0000WEBP'),
+    };
+    recognizer.recognize.mockResolvedValue({
+      placa: 'ABC123',
+      confianza: 90,
+      origen: 'OCR_FASTAPI',
+      requiereValidacionManual: false,
+      detalle: null,
+    });
+
+    await useCase.execute(webp);
+
+    expect(recognizer.recognize).toHaveBeenCalledWith(webp);
+  });
+
+  it('rechaza archivos de texto (.txt) con INVALID_IMAGE_FORMAT', async () => {
+    const { useCase, recognizer } = buildUseCase();
+
+    await expect(
+      useCase.execute({
+        originalname: 'notas.txt',
+        mimetype: 'text/plain',
+        size: 12,
+        buffer: Buffer.from('no es imagen'),
+      }),
+    ).rejects.toThrow(BusinessValidationException);
+    expect(recognizer.recognize).not.toHaveBeenCalled();
+  });
+
   it('rechaza peticiones sin archivo adjunto (IMAGE_REQUIRED)', async () => {
     const { useCase, recognizer } = buildUseCase();
 
@@ -47,7 +82,7 @@ describe('RecognizePlateUseCase (HU-09)', () => {
     expect(recognizer.recognize).not.toHaveBeenCalled();
   });
 
-  it('rechaza formatos distintos a .jpg/.png (INVALID_IMAGE_FORMAT)', async () => {
+  it('rechaza formatos distintos a .jpg/.png/.webp (INVALID_IMAGE_FORMAT)', async () => {
     const { useCase, recognizer } = buildUseCase();
 
     await expect(
