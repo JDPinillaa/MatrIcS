@@ -185,3 +185,14 @@ export type PagoResponseDto = {
   pagadoEn: string
   idempotenteReutilizado: boolean
 }
+
+export type OcrOrigin = 'OCR_FASTAPI' | 'SIMULADOR'
+
+/** Respuesta de POST /lpr/reconocer (HU-09). */
+export type ResultadoReconocimientoPlaca = {
+  placa: string | null
+  confianza: number
+  origen: OcrOrigin
+  requiereValidacionManual: boolean
+  detalle: string | null
+}
