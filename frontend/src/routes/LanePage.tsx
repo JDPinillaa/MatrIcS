@@ -22,38 +22,16 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { TextField } from '../components/ui/TextField'
 import { isApiError } from '../lib/api-error'
 import { cx } from '../lib/cx'
+import { classifyPlate } from '../lib/plate'
 import { ROUTES } from '../navigation/routes'
 
 const DEFAULT_SEDE_ID = 1
-const CAR_PLATE_REGEX = /^[A-Z]{3}[0-9]{3}$/
-const MOTO_PLATE_REGEX = /^[A-Z]{3}[0-9]{2}[A-Z]?$/
 
 type PendingManualValidation = {
   tipoEvento: AccessEventType
   suggestedPlate: string
   confidence: number
   motivo: string
-}
-
-function classifyColombianPlate(rawPlate: string): {
-  valid: boolean
-  normalized: string
-  vehicleType: VehicleType
-  error?: string
-} {
-  const normalized = rawPlate.trim().toUpperCase()
-  if (CAR_PLATE_REGEX.test(normalized)) {
-    return { valid: true, normalized, vehicleType: 'CARRO' }
-  }
-  if (MOTO_PLATE_REGEX.test(normalized)) {
-    return { valid: true, normalized, vehicleType: 'MOTO' }
-  }
-  return {
-    valid: false,
-    normalized,
-    vehicleType: 'CARRO',
-    error: `Formato de placa inválido ("${normalized || rawPlate}"). Use AAA123 para carro o AAA12A / AAA12 para moto.`,
-  }
 }
 
 function formatHour(isoString: string): string {
@@ -111,7 +89,7 @@ export function LanePage() {
   const displayPlate =
     (pendingManual ? manualPlateInput : plateInput).trim().toUpperCase() ||
     '------'
-  const detectedClassification = classifyColombianPlate(displayPlate)
+  const detectedClassification = classifyPlate(displayPlate)
   const isConfidenceBelowThreshold = currentConfidence < threshold
 
   const processLaneReading = async (
@@ -120,7 +98,7 @@ export function LanePage() {
     setReadingError(null)
     setManualError(null)
 
-    const classification = classifyColombianPlate(plateInput)
+    const classification = classifyPlate(plateInput)
     const confidence = Number.parseFloat(confidenceInput)
 
     if (!Number.isFinite(confidence) || confidence < 0 || confidence > 100) {
@@ -232,7 +210,7 @@ export function LanePage() {
     }
     setManualError(null)
 
-    const classification = classifyColombianPlate(manualPlateInput)
+    const classification = classifyPlate(manualPlateInput)
     if (!classification.valid) {
       setManualError(
         classification.error ??
@@ -411,7 +389,7 @@ export function LanePage() {
           <div className="flex justify-center">
             <span
               className={cx(
-                'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] leading-[18px] font-semibold',
+                'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[13px] leading-[18px] font-semibold whitespace-nowrap',
                 isConfidenceBelowThreshold
                   ? 'bg-feedback-alert-soft text-feedback-alert'
                   : 'bg-barrier-open-soft text-barrier-open',

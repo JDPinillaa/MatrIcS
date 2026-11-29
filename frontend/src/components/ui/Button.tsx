@@ -18,7 +18,7 @@ export function Button({ variant = 'primary', type = 'button', className, ...res
     <button
       type={type}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-70',
+        'inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-70',
         VARIANT_CLASSES[variant],
         className,
       )}

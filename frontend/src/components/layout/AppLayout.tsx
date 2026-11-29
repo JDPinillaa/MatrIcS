@@ -99,7 +99,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex h-10 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                className="flex h-10 shrink-0 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:bg-surface-muted"
               >
                 {LOGOUT_ICON}
                 Cerrar sesión
