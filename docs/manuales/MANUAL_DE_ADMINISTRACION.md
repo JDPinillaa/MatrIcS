@@ -41,6 +41,8 @@ Al modificar la configuración desde el panel de Administración:
 - **Umbral de confianza (`F-06`):** porcentaje entre `0` y `100` (por defecto `80.00`). Lecturas por debajo de este umbral pausan la barrera y exigen intervención manual del operador.
 - **Guardado atómico:** el panel de Administración envía tarifas, franjas, cupos y umbral en una única petición (`PUT /sedes/{id}/configuracion`). Si cualquier regla falla, no se persiste ninguna sección y la base de datos queda consistente.
 
+![Panel de Administración de Tarifas, Franjas Horarias y Cupos](capturas/08-administracion-tarifas-cupos.png)
+
 ---
 
 ## 2. Mantenimiento del Sistema
@@ -92,3 +94,6 @@ docker compose up -d
   UPDATE usuarios SET activo = FALSE WHERE email = 'nuevo.operador@parqueadero.local';
   ```
 - **Verificación de salud del sistema:** consultar `GET http://localhost:3000/health` (debe devolver `"status": "ok"` y `"database": "connected"`).
+- **Contrato interactivo de API (Swagger / OpenAPI 3.0):** disponible en `http://localhost:3000/api/docs` (especificación versionada en `backend/openapi.yaml`).
+
+![Documentación interactiva Swagger / OpenAPI de MatrIcS](capturas/10-swagger-openapi.png)

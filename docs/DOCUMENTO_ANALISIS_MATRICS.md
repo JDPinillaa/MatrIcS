@@ -153,8 +153,8 @@ Construir una plataforma modular, confiable y auditable de gestión vehicular po
 
 ### C.2. Artefactos Gráficos (Elaboración Manual — Sin IA)
 
-- **Diagrama de Casos de Uso:** `docs/DiagramaCasosDeUso.png` *(revisar alineación final en Draw.io antes de exportar a PDF)*.
-- **Diagrama de Clases (SOLID + Patrones):** `docs/DiagramaClases.png` *(alineado a `Strategy`, `Chain of Responsibility`, `State`, `Adapter`, `Factory` y `Repository`)*.
+- **Diagrama de Casos de Uso:** `docs/DiagramaCasosDeUso.png` (fuente editable `docs/DiagramaCasosDeUso.drawio`, 17 casos de uso reales con relaciones `«include»`/`«extend»` verificadas en `v1.0.1`).
+- **Diagrama de Clases (SOLID + Patrones):** `docs/DiagramaClases.png` (fuente editable `docs/DiagramaClases.drawio`, arquitectura hexagonal en 4 capas con `Strategy`, `Chain of Responsibility`, `State`, `Adapter`, `Factory` y `Repository`).
 - **Diagrama Entidad-Relación (MER):** `docs/DiagramaSoftwareParqueadero.png` (fuente editable `docs/DiagramaSoftwareParqueadero.drawio`, elaborado por María Camila Méndez Ramírez).
 - **Mockups de Alta Fidelidad:** `docs/Mockups_MVP_Parqueadero.pdf` (pantallas alineadas al manual de marca institucional).
 
@@ -177,7 +177,7 @@ Las 4 Tareas Técnicas (`TT-01`–`TT-04`) y 9 Historias de Usuario (`HU-01`–`
 | **Sprint 1** | Semana 1 | Construir la base arquitectónica (BD, API, UI, diagramas, CI) y el flujo de autenticación, administración, ingreso y validación manual. | `TT-01` a `TT-04`, `HU-01`, `HU-02`, `HU-03`, `HU-04` (21 pts) | Se validó el arranque local con PostgreSQL 16 + NestJS + React, login JWT con roles, guardado atómico de tarifas/franjas/cupos, clasificación `CARRO`/`MOTO` y pausa por umbral (`LECTURA_MANUAL`). | **Qué salió bien:** trabajo paralelo sin bloqueos gracias a `openapi.yaml` y puertos segregados. **A mejorar:** mantener sincronizadas las restricciones SQL con las reglas del dominio (`AAA12`) y alinear las rutas del frontend a cada rol. |
 | **Sprint 2** | Semana 2 | Completar el ciclo financiero y operativo punta a punta (cobro diario, caja idempotente, salida, consultas, OCR `FastALPR`) y estabilizar el producto. | `HU-05`, `HU-06`, `HU-07`, `HU-08`, `HU-09` + auditoría integral (21 pts + opcionales) | Se demostraron los 8 escenarios mínimos de la guía, la lectura OCR real con `FastALPR` (`YOLOv9 + ONNX`), anti-passback, manejo de pernocta tras `06:00 AM` y 330+ pruebas automatizadas en verde. | **Qué salió bien:** la auditoría de vida real detectó bordes críticos (cruce de día operativo, doble ingreso y zona horaria en Consultas) antes de la entrega. **A mejorar:** actualizar diagramas UML en paralelo a cada refactorización mayor. |
 - **Script de Creación de BD:** `database/init/01-schema.sql` y `database/init/02-seed.sql`.
-- **Documentación de Endpoints (OpenAPI / Swagger):** `backend/openapi.yaml` y Swagger UI interactivo en `http://localhost:3000/api/docs` (JSON en `/api/docs-json`).
+- **Documentación de Endpoints (OpenAPI / Swagger):** `backend/openapi.yaml`, Swagger UI interactivo en `http://localhost:3000/api/docs` (JSON en `/api/docs-json`) y captura real en `docs/manuales/capturas/10-swagger-openapi.png`.
 - **Propuesta de Infraestructura Productiva:** `docs/PROPUESTA_INFRAESTRUCTURA_PRODUCCION.md`.
 - **Manuales (para carpeta `MANUALES/`):**
   - `docs/manuales/MANUAL_DE_INSTALACION.md`
