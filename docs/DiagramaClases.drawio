@@ -1,0 +1,376 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="matrics-class-diagram" name="Diagrama de Clases">
+    <mxGraphModel adaptiveColors="auto" dx="2560" dy="2240" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2560" pageHeight="2240" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="Diagrama de Clases — Arquitectura Hexagonal, SOLID y Patrones de Diseño (MatrIcS MVP v1.0.0)" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+      <mxGeometry x="40" y="14" width="2480" height="42" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg_pres" value="1. Capa de Presentación — Controladores REST y Guards (backend/src/presentation/)" style="swimlane;startSize=32;align=left;spacingLeft=16;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontSize=15;fontColor=#1E3A8A;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="68" width="2480" height="252" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cls_jwt_guard" value="&lt;b&gt;«guard» JwtAuthGuard&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;- tokenService: ITokenService&lt;br&gt;- reflector: Reflector&lt;hr size=&quot;1&quot;/&gt;+ canActivate(ctx): boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=5;fontSize=11;fillColor=#FFFFFF;strokeColor=#3B82F6;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="20" y="42" width="218" height="96" as="geometry"/>
+    </mxCell>
+    <mxCell id="cls_roles_guard" value="&lt;b&gt;«guard» RolesGuard&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;- reflector: Reflector&lt;hr size=&quot;1&quot;/&gt;+ canActivate(ctx): boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=5;fontSize=11;fillColor=#FFFFFF;strokeColor=#3B82F6;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="20" y="148" width="218" height="88" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_auth" value="&lt;b&gt;AuthController&lt;/b&gt; &lt;small&gt;(/auth)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- loginUseCase: LoginUseCase&lt;br&gt;- getProfileUseCase: GetProfileUseCase&lt;hr size=&quot;1&quot;/&gt;+ POST /login (@Public)&lt;br&gt;+ GET /perfil (JWT)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="258" y="48" width="268" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_settings" value="&lt;b&gt;SiteSettingsController&lt;/b&gt; &lt;small&gt;(ADMIN)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- get/updateSettingsUseCases&lt;br&gt;- updateTariffs/TimeBands/CapacitiesUC&lt;hr size=&quot;1&quot;/&gt;+ GET /sedes/:id/configuracion&lt;br&gt;+ PUT /sedes/:id/configuracion (atómico)&lt;br&gt;+ PUT /tarifas · /franjas · /cupos" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="546" y="48" width="310" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_access" value="&lt;b&gt;AccessController&lt;/b&gt; &lt;small&gt;(OPER / ADMIN)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- registerEntry/Exit/ValidateManualUC&lt;br&gt;- getCapacities / get&amp;amp;updateThresholdUC&lt;hr size=&quot;1&quot;/&gt;+ POST /accesos/ingreso · /salida&lt;br&gt;+ POST /accesos/validacion-manual&lt;br&gt;+ GET /sedes/:id/cupos · /umbral-confianza&lt;br&gt;+ PUT /sedes/:id/umbral-confianza (ADMIN)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="876" y="48" width="376" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_caja" value="&lt;b&gt;CajaController&lt;/b&gt; &lt;small&gt;(OPERADOR)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- consultarCobroPendienteUC&lt;br&gt;- registrarPagoUC&lt;hr size=&quot;1&quot;/&gt;+ GET /cobros/pendiente&lt;br&gt;+ POST /pagos (idempotente)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="1272" y="48" width="286" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_lpr" value="&lt;b&gt;LprController&lt;/b&gt; &lt;small&gt;(OPERADOR)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- recognizePlateUC: RecognizePlateUseCase&lt;hr size=&quot;1&quot;/&gt;+ POST /lpr/reconocer&lt;br&gt;  (multipart imagen ≤ 5 MB)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="1578" y="48" width="280" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_queries" value="&lt;b&gt;QueriesController&lt;/b&gt; &lt;small&gt;(ADMIN | OPER)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- listAccessEventsUC&lt;br&gt;- listChargesUC&lt;hr size=&quot;1&quot;/&gt;+ GET /eventos (placa, fecha, tipo, modo)&lt;br&gt;+ GET /cobros (placa, día op., estado)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="1878" y="48" width="302" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ctrl_health" value="&lt;b&gt;HealthController&lt;/b&gt; &lt;small&gt;(@Public)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- checkHealthUC: CheckHealthUseCase&lt;hr size=&quot;1&quot;/&gt;+ GET /health&lt;br&gt;  (estado API + PostgreSQL)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pkg_pres">
+      <mxGeometry x="2200" y="48" width="260" height="184" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg_app" value="2. Capa de Aplicación — Casos de Uso (SRP) y Patrón Chain of Responsibility (backend/src/application/use-cases/)" style="swimlane;startSize=32;align=left;spacingLeft=16;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontSize=15;fontColor=#14532D;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="374" width="2480" height="456" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_auth" value="&lt;b&gt;LoginUseCase&lt;/b&gt;&lt;br&gt;+ execute(cmd): Promise&amp;lt;LoginResult&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;GetProfileUseCase&lt;/b&gt;&lt;br&gt;+ execute(userId): Promise&amp;lt;UsuarioPerfil&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;Usa: IUsuarioRepository, ITokenService&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="258" y="46" width="268" height="182" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_settings" value="&lt;b&gt;GetSiteSettingsUseCase&lt;/b&gt;&lt;br&gt;&lt;b&gt;UpdateSiteSettingsUseCase&lt;/b&gt; &lt;small&gt;(atómico)&lt;/small&gt;&lt;br&gt;&lt;b&gt;UpdateTariffsUseCase&lt;/b&gt; &lt;small&gt;(RN-01/RN-02)&lt;/small&gt;&lt;br&gt;&lt;b&gt;UpdateTimeBandsUseCase&lt;/b&gt; &lt;small&gt;(24h)&lt;/small&gt;&lt;br&gt;&lt;b&gt;UpdateCapacitiesUseCase&lt;/b&gt; &lt;small&gt;(≥ ocup.)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ execute(sedeId, input?): Promise&amp;lt;SiteSettings&amp;gt;&lt;br&gt;&lt;small&gt;Usa: ISiteSettingsRepository + Policies&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="546" y="46" width="310" height="182" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_entry" value="&lt;b&gt;RegisterEntryUseCase&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ execute(cmd): RegisterEntryResult&lt;br&gt;&lt;small&gt;CoR, PlateClassifier, ILprReader,&lt;br&gt;IBillingGeneratorPort, ICupoRepo,&lt;br&gt;IEventoAccesoRepo, compensación&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=5;fontSize=11;fillColor=#FFFFFF;strokeColor=#15803D;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="876" y="46" width="183" height="114" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_exit" value="&lt;b&gt;RegisterExitUseCase&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ execute(cmd): RegisterExitResult&lt;br&gt;&lt;small&gt;IChargeExitState (RN-06),&lt;br&gt;pernocta, ICobroConsultaRepo,&lt;br&gt;ICupoRepo.releaseSpot()&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=5;fontSize=11;fillColor=#FFFFFF;strokeColor=#15803D;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="1069" y="46" width="183" height="114" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_manual" value="&lt;b&gt;ValidateManualAccessUseCase&lt;/b&gt; &lt;small&gt;(E/S · CONFIRMAR/DESCARTAR)&lt;/small&gt;&lt;br&gt;&lt;b&gt;GetSedeCapacitiesUseCase&lt;/b&gt; · &lt;b&gt;Get/UpdateConfidenceThresholdUC&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#FFFFFF;strokeColor=#15803D;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="876" y="168" width="376" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_caja" value="&lt;b&gt;ConsultarCobroPendienteUseCase&lt;/b&gt;&lt;br&gt;+ execute(query): Promise&amp;lt;CobroSummary&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;RegistrarPagoUseCase&lt;/b&gt;&lt;br&gt;+ execute(cmd): Promise&amp;lt;RegistrarPagoResult&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;Usa: ICobroCajaRepo, IPagoRepo, IClock&lt;br&gt;Pase diario hasta 05:59:59 (RN-03)&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="1272" y="46" width="286" height="182" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_lpr" value="&lt;b&gt;RecognizePlateUseCase&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ execute(img): OcrRecognitionResult&lt;br&gt;&lt;small&gt;Usa: IPlateOcrRecognizer (≤ 5 MB)&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=5;fontSize=11;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="1578" y="46" width="280" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_billing" value="&lt;b&gt;GenerateDailyChargeUseCase&lt;/b&gt;&lt;br&gt;&lt;small&gt;«implements IBillingGeneratorPort»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ generateOnEntry(in): CobroSummary | null&lt;br&gt;&lt;small&gt;Usa: ITarifaRepo, ICobroRepo, ICobroConsultaRepo&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=5;fontSize=11;fillColor=#FEF9C3;strokeColor=#CA8A04;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="1578" y="136" width="280" height="92" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_queries" value="&lt;b&gt;ListAccessEventsUseCase&lt;/b&gt;&lt;br&gt;+ execute(q): EventoAccesoRecord[]&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ListChargesUseCase&lt;/b&gt;&lt;br&gt;+ execute(q): CobroSummary[]&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;Usa: IEventoAccesoRepo, ICobroConsultaRepo&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="1878" y="46" width="302" height="182" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_health" value="&lt;b&gt;CheckHealthUseCase&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;- db: IDatabaseConnection&lt;hr size=&quot;1&quot;/&gt;+ execute(): HealthStatusResponse" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pkg_app">
+      <mxGeometry x="2200" y="46" width="260" height="182" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg_cor" value="Patrón Chain of Responsibility — Cadena de Validación de Ingreso (application/use-cases/access/handlers/)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#065F46;html=1;pointerEvents=0;" vertex="1" parent="pkg_app">
+      <mxGeometry x="20" y="248" width="2440" height="190" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cor_iface" value="&lt;small&gt;«interface»&lt;/small&gt;&lt;br&gt;&lt;b&gt;IEntryValidationHandler&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ setNext(h: IEntryValidationHandler): IEntryValidationHandler&lt;br&gt;+ handle(ctx: EntryValidationContext): Promise&amp;lt;EntryBlockedOutcome | null&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#059669;fontColor=#0F172A;" vertex="1" parent="pkg_cor">
+      <mxGeometry x="20" y="54" width="405" height="118" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cor_abs" value="&lt;small&gt;«abstract»&lt;/small&gt;&lt;br&gt;&lt;i&gt;&lt;b&gt;AbstractEntryValidationHandler&lt;/b&gt;&lt;/i&gt;&lt;hr size=&quot;1&quot;/&gt;# nextHandler: IEntryValidationHandler | null&lt;hr size=&quot;1&quot;/&gt;+ setNext(h): IEntryValidationHandler&lt;br&gt;+ handle(ctx): Promise&amp;lt;EntryBlockedOutcome | null&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#059669;fontColor=#0F172A;" vertex="1" parent="pkg_cor">
+      <mxGeometry x="492" y="54" width="360" height="118" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cor_h1" value="&lt;b&gt;ConfidenceThresholdHandler&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ handle(ctx): Promise&amp;lt;EntryBlockedOutcome | null&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;Pausa si confianzaLectura &amp;lt; sede.umbralConfianza&lt;br&gt;(requiereValidacionManual = true)&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#047857;fontColor=#0F172A;" vertex="1" parent="pkg_cor">
+      <mxGeometry x="930" y="64" width="470" height="108" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cor_h2" value="&lt;b&gt;ActiveVehicleInsideHandler&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;- eventoRepo: IEventoAccesoRepository&lt;hr size=&quot;1&quot;/&gt;+ handle(ctx) · Anti-passback (bloquea doble ENTRADA)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#047857;fontColor=#0F172A;" vertex="1" parent="pkg_cor">
+      <mxGeometry x="1430" y="64" width="475" height="108" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cor_h3" value="&lt;b&gt;CapacityReservationHandler&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;- cupoRepo: ICupoRepository&lt;hr size=&quot;1&quot;/&gt;+ handle(ctx) · reserveSpot() atómico o estado LLENO" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#047857;fontColor=#0F172A;" vertex="1" parent="pkg_cor">
+      <mxGeometry x="1935" y="64" width="485" height="108" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_cor_imp" value="" style="dashed=1;endArrow=block;endFill=0;strokeColor=#059669;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cor_abs" target="cor_iface" parent="pkg_cor">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_cor_h1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=0;strokeColor=#047857;strokeWidth=1.4;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cor_h1" target="cor_abs" parent="pkg_cor">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_cor_h2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=0;strokeColor=#047857;strokeWidth=1.4;exitX=0.5;exitY=0;entryX=0.62;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cor_h2" target="cor_abs" parent="pkg_cor">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_cor_h3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=0;strokeColor=#047857;strokeWidth=1.4;exitX=0.5;exitY=0;entryX=0.82;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cor_h3" target="cor_abs" parent="pkg_cor">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg_dom" value="3. Capa de Dominio — Modelos, Patrones Strategy y State, Políticas, Excepciones y Puertos DIP / ISP (backend/src/domain/)" style="swimlane;startSize=32;align=left;spacingLeft=16;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;fontStyle=1;fontSize=15;fontColor=#312E81;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="888" width="2480" height="752" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="sub_models" value="Modelos de Dominio, Enums, Políticas y Excepciones" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#3730A3;html=1;pointerEvents=0;" vertex="1" parent="pkg_dom">
+      <mxGeometry x="20" y="44" width="878" height="690" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_user" value="&lt;b&gt;UsuarioPerfil&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ id: number&lt;br&gt;+ nombreCompleto: string&lt;br&gt;+ email: string&lt;br&gt;+ rol: UserRole&lt;br&gt;+ activo: boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="18" y="42" width="240" height="134" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_sede" value="&lt;b&gt;SedeConfig&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ id: number&lt;br&gt;+ nombre: string&lt;br&gt;+ umbralConfianza: number&lt;br&gt;+ activa: boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="306" y="42" width="244" height="134" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_cupo" value="&lt;b&gt;CupoSnapshot&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ sedeId: number&lt;br&gt;+ tipoVehiculo: VehicleType&lt;br&gt;+ capacidadMaxima: number&lt;br&gt;+ ocupados: number" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="616" y="42" width="244" height="134" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_evento" value="&lt;b&gt;EventoAccesoRecord&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ id: number · + sedeId: number&lt;br&gt;+ placa: string&lt;br&gt;+ tipoVehiculo: VehicleType&lt;br&gt;+ tipoEvento: AccessEventType&lt;br&gt;+ confianzaLectura: number&lt;br&gt;+ lecturaManual: boolean&lt;br&gt;+ resultadoBarrera: BarrierResult&lt;br&gt;+ motivo: string&lt;br&gt;+ usuarioId: number | null&lt;br&gt;+ fechaHora: Date" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="18" y="218" width="252" height="218" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_cobro" value="&lt;b&gt;CobroSummary&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ id: number · + sedeId: number&lt;br&gt;+ placa: string&lt;br&gt;+ tipoVehiculo: VehicleType&lt;br&gt;+ fechaDiaOperativo: string&lt;br&gt;+ franjaAplicada: BandName&lt;br&gt;+ valorAplicado: number &lt;small&gt;(RN-07)&lt;/small&gt;&lt;br&gt;+ estado: ChargeStatus&lt;br&gt;+ generadoEn: Date&lt;br&gt;+ pagadoEn: Date | null&lt;br&gt;+ metodoPago?: PaymentMethod" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="302" y="218" width="252" height="218" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_pago" value="&lt;b&gt;PagoRecord&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ id: number&lt;br&gt;+ cobroId: number&lt;br&gt;+ usuarioId: number&lt;br&gt;+ monto: number&lt;br&gt;+ metodo: PaymentMethod&lt;br&gt;+ llaveIdempotencia: string&lt;br&gt;+ pagadoEn: Date" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="622" y="218" width="238" height="218" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_sede_cupo" value="" style="endArrow=none;strokeColor=#4F46E5;strokeWidth=1.3;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="dom_sede" target="dom_cupo" parent="sub_models">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_sc1" value="1" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;align=left;verticalAlign=bottom;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" vertex="1" connectable="0" parent="e_sede_cupo"><mxGeometry x="-0.85" y="-4" relative="1" as="geometry"/></mxCell>
+    <mxCell id="m_sc2" value="0..*" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;align=right;verticalAlign=bottom;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" vertex="1" connectable="0" parent="e_sede_cupo"><mxGeometry x="0.85" y="-4" relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_user_ev" value="" style="endArrow=none;strokeColor=#4F46E5;strokeWidth=1.3;exitX=0.5;exitY=1;entryX=0.48;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="dom_user" target="dom_evento" parent="sub_models">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_ue1" value="0..1" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_user_ev"><mxGeometry x="-0.55" relative="1" as="geometry"/></mxCell>
+    <mxCell id="m_ue2" value="0..*" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_user_ev"><mxGeometry x="0.55" relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_sede_cobro" value="" style="endArrow=none;strokeColor=#4F46E5;strokeWidth=1.3;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="dom_sede" target="dom_cobro" parent="sub_models">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_sco1" value="1" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_sede_cobro"><mxGeometry x="-0.55" relative="1" as="geometry"/></mxCell>
+    <mxCell id="m_sco2" value="0..*" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="e_sede_cobro"><mxGeometry x="0.55" relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_cobro_pago" value="" style="endArrow=none;strokeColor=#4F46E5;strokeWidth=1.3;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="dom_cobro" target="dom_pago" parent="sub_models">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_cp1" value="1" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;align=left;verticalAlign=bottom;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" vertex="1" connectable="0" parent="e_cobro_pago"><mxGeometry x="-0.85" y="-4" relative="1" as="geometry"/></mxCell>
+    <mxCell id="m_cp2" value="0..1" style="edgeLabel;html=1;fontSize=11;fontColor=#312E81;align=right;verticalAlign=bottom;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" vertex="1" connectable="0" parent="e_cobro_pago"><mxGeometry x="0.85" y="-4" relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="dom_enums" value="&lt;small&gt;«enumerations»&lt;/small&gt; &lt;b&gt;Tipos de Dominio&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;UserRole:&lt;/b&gt; OPERADOR | ADMINISTRADOR&lt;br&gt;&lt;b&gt;VehicleType:&lt;/b&gt; CARRO | MOTO&lt;br&gt;&lt;b&gt;AccessEventType:&lt;/b&gt; ENTRADA | SALIDA&lt;br&gt;&lt;b&gt;BarrierResult:&lt;/b&gt; ABIERTA | CERRADA | LLENO&lt;br&gt;&lt;b&gt;ChargeStatus:&lt;/b&gt; PENDIENTE | PAGADO | EXENTO | ANULADO&lt;br&gt;&lt;b&gt;PaymentMethod:&lt;/b&gt; EFECTIVO | DATAFONO | QR_BRE_B&lt;br&gt;&lt;b&gt;BandName:&lt;/b&gt; DIURNA | NOCTURNA" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#F5F3FF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="18" y="458" width="294" height="214" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_policies" value="&lt;b&gt;SiteSettings&lt;/b&gt; &amp;amp; Políticas Puras&lt;hr size=&quot;1&quot;/&gt;+ tarifas: TariffSetting[]&lt;br&gt;+ franjas: TimeBandSetting[]&lt;br&gt;+ cupos: CapacitySetting[]&lt;hr size=&quot;1&quot;/&gt;+ calculateOperationalDay() (06:00–05:59)&lt;br&gt;+ resolveTimeBand(instant, tarifas)&lt;br&gt;+ assertValidTariffs() (RN-01/RN-02)&lt;br&gt;+ assertBandsCoverTheDay() (24h)&lt;br&gt;+ assertValidCapacity() · ConfidencePolicy" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="328" y="458" width="276" height="214" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dom_exc" value="&lt;small&gt;«exceptions»&lt;/small&gt; &lt;b&gt;Excepciones&lt;/b&gt;&lt;br&gt;&lt;small&gt;extends Error (+ readonly code)&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;· AuthenticationException (401)&lt;br&gt;· BusinessValidationException (400)&lt;br&gt;· DomainConflictException (409)&lt;br&gt;· DomainNotFoundException (404)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fillColor=#FEF2F2;strokeColor=#DC2626;fontColor=#0F172A;" vertex="1" parent="sub_models">
+      <mxGeometry x="620" y="458" width="240" height="214" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="sub_patterns" value="Patrones de Diseño en Dominio — Strategy y State" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#3730A3;html=1;pointerEvents=0;" vertex="1" parent="pkg_dom">
+      <mxGeometry x="918" y="44" width="732" height="690" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pat_strat_box" value="Patrón Strategy — Clasificación de Placas (domain/access/plate-classifier.ts)" style="swimlane;startSize=26;align=left;spacingLeft=10;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=1.4;fontStyle=1;fontSize=12;fontColor=#5B21B6;html=1;pointerEvents=0;" vertex="1" parent="sub_patterns">
+      <mxGeometry x="16" y="40" width="700" height="296" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cls_classifier" value="&lt;b&gt;PlateClassifier&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;- rules: readonly IVehicleClassificationRule[]&lt;hr size=&quot;1&quot;/&gt;+ classify(rawPlate: string): PlateClassificationResult" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="pat_strat_box">
+      <mxGeometry x="18" y="44" width="292" height="104" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cls_rule_iface" value="&lt;small&gt;«interface»&lt;/small&gt;&lt;br&gt;&lt;b&gt;IVehicleClassificationRule&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ readonly vehicleType: VehicleType&lt;br&gt;+ matches(normalizedPlate: string): boolean" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="pat_strat_box">
+      <mxGeometry x="386" y="44" width="296" height="104" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cls_car_rule" value="&lt;b&gt;CarPlateRule&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ vehicleType = 'CARRO'&lt;br&gt;+ matches(): /^[A-Z]{3}[0-9]{3}$/" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="pat_strat_box">
+      <mxGeometry x="160" y="194" width="242" height="84" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cls_moto_rule" value="&lt;b&gt;MotoPlateRule&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ vehicleType = 'MOTO'&lt;br&gt;+ matches(): /^[A-Z]{3}[0-9]{2}[A-Z]?$/" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="pat_strat_box">
+      <mxGeometry x="430" y="194" width="252" height="84" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_strat_comp" value="" style="startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;strokeColor=#7C3AED;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cls_classifier" target="cls_rule_iface" parent="pat_strat_box">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_st1" value="1" style="edgeLabel;html=1;fontSize=11;fontColor=#5B21B6;align=left;verticalAlign=bottom;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" vertex="1" connectable="0" parent="e_strat_comp"><mxGeometry x="-0.75" y="-4" relative="1" as="geometry"/></mxCell>
+    <mxCell id="m_st2" value="1..*" style="edgeLabel;html=1;fontSize=11;fontColor=#5B21B6;align=right;verticalAlign=bottom;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" vertex="1" connectable="0" parent="e_strat_comp"><mxGeometry x="0.75" y="-4" relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_car_imp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#7C3AED;strokeWidth=1.4;exitX=0.5;exitY=0;entryX=0.3;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cls_car_rule" target="cls_rule_iface" parent="pat_strat_box">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_moto_imp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#7C3AED;strokeWidth=1.4;exitX=0.5;exitY=0;entryX=0.7;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="cls_moto_rule" target="cls_rule_iface" parent="pat_strat_box">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pat_state_box" value="Patrón State — Control de Salida RN-06 (domain/access/charge-exit-state.ts)" style="swimlane;startSize=26;align=left;spacingLeft=10;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.4;fontStyle=1;fontSize=12;fontColor=#1E40AF;html=1;pointerEvents=0;" vertex="1" parent="sub_patterns">
+      <mxGeometry x="16" y="354" width="700" height="318" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cls_state_iface" value="&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;IChargeExitState&lt;/b&gt; &lt;small&gt;(resuelto por resolveChargeExitState())&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ readonly name: ChargeStatus | 'SIN_COBRO'&lt;br&gt;+ permiteSalida(): boolean&lt;br&gt;+ obtenerMotivo(tipoVehiculo: VehicleType): string" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="pat_state_box">
+      <mxGeometry x="120" y="42" width="460" height="106" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="st_pending" value="&lt;b&gt;PendingCharge&lt;br&gt;State&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;permiteSalida()&lt;br&gt;→ &lt;font color=&quot;#DC2626&quot;&gt;&lt;b&gt;false&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontSize=11;fillColor=#FEF2F2;strokeColor=#DC2626;fontColor=#0F172A;" vertex="1" parent="pat_state_box">
+      <mxGeometry x="14" y="198" width="126" height="96" as="geometry"/>
+    </mxCell>
+    <mxCell id="st_paid" value="&lt;b&gt;PaidCharge&lt;br&gt;State&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;permiteSalida()&lt;br&gt;→ &lt;font color=&quot;#15803D&quot;&gt;&lt;b&gt;true&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontSize=11;fillColor=#F0FDF4;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pat_state_box">
+      <mxGeometry x="150" y="198" width="126" height="96" as="geometry"/>
+    </mxCell>
+    <mxCell id="st_exempt" value="&lt;b&gt;ExemptCharge&lt;br&gt;State&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;permiteSalida()&lt;br&gt;→ &lt;font color=&quot;#15803D&quot;&gt;&lt;b&gt;true&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontSize=11;fillColor=#F0FDF4;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pat_state_box">
+      <mxGeometry x="286" y="198" width="128" height="96" as="geometry"/>
+    </mxCell>
+    <mxCell id="st_void" value="&lt;b&gt;VoidedCharge&lt;br&gt;State&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;permiteSalida()&lt;br&gt;→ &lt;font color=&quot;#15803D&quot;&gt;&lt;b&gt;true&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontSize=11;fillColor=#F0FDF4;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pat_state_box">
+      <mxGeometry x="424" y="198" width="126" height="96" as="geometry"/>
+    </mxCell>
+    <mxCell id="st_none" value="&lt;b&gt;NoCharge&lt;br&gt;State&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;permiteSalida()&lt;br&gt;→ &lt;font color=&quot;#15803D&quot;&gt;&lt;b&gt;true&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontSize=11;fillColor=#F0FDF4;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="pat_state_box">
+      <mxGeometry x="560" y="198" width="126" height="96" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_st1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#2563EB;strokeWidth=1.3;exitX=0.5;exitY=0;entryX=0.1;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="st_pending" target="cls_state_iface" parent="pat_state_box"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_st2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#2563EB;strokeWidth=1.3;exitX=0.5;exitY=0;entryX=0.3;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="st_paid" target="cls_state_iface" parent="pat_state_box"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_st3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#2563EB;strokeWidth=1.3;exitX=0.5;exitY=0;entryX=0.5;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="st_exempt" target="cls_state_iface" parent="pat_state_box"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_st4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#2563EB;strokeWidth=1.3;exitX=0.5;exitY=0;entryX=0.7;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="st_void" target="cls_state_iface" parent="pat_state_box"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_st5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=block;endFill=0;strokeColor=#2563EB;strokeWidth=1.3;exitX=0.5;exitY=0;entryX=0.9;entryY=1;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="st_none" target="cls_state_iface" parent="pat_state_box"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="sub_ports" value="Puertos / Interfaces de Dominio — DIP &amp; ISP (domain/ports/)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#3730A3;html=1;pointerEvents=0;" vertex="1" parent="pkg_dom">
+      <mxGeometry x="1670" y="44" width="790" height="690" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="port_services" value="&lt;b&gt;Puertos de Servicios y Contratos Externos&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;IPlateOcrRecognizer&lt;/b&gt;&lt;br&gt;  + recognize(image): Promise&amp;lt;OcrRecognitionResult&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;ILprReader&lt;/b&gt;&lt;br&gt;  + readPlate(input): Promise&amp;lt;PlateReading&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;IBillingGeneratorPort&lt;/b&gt;&lt;br&gt;  + generateOnEntry(input): Promise&amp;lt;CobroSummary | null&amp;gt;&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;ITokenService&lt;/b&gt;&lt;br&gt;  + sign(payload): string · + verify(token): TokenPayload | null&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;IClock&lt;/b&gt;&lt;br&gt;  + now(): Date&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;IDatabaseConnection&lt;/b&gt;&lt;br&gt;  + query&amp;lt;T&amp;gt;() · + transaction&amp;lt;T&amp;gt;() · + checkConnection()&lt;hr size=&quot;1&quot;/&gt;&lt;small&gt;«interface»&lt;/small&gt; &lt;b&gt;IElectronicInvoicingPort&lt;/b&gt; &lt;small&gt;(contrato DIAN MVP)&lt;/small&gt;&lt;br&gt;  + emitInvoice(req): Promise&amp;lt;ElectronicInvoiceReceipt&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fontSize=12;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_ports">
+      <mxGeometry x="16" y="42" width="370" height="630" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="port_repos" value="&lt;b&gt;Puertos de Repositorio (ISP — 10 interfaces)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;IUsuarioRepository&lt;/b&gt;: verifyCredentials(), findById()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ISedeConfigRepository&lt;/b&gt;: findActiveById(), updateConfidenceThreshold()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ISiteSettingsRepository&lt;/b&gt;: findBySedeId(), updateTariffs/TimeBands/Capacities/All()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ITarifaRepository&lt;/b&gt;: findBySedeAndVehicleType()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ICupoRepository&lt;/b&gt;: findBySedeId(), findBySedeAndVehicleType(), reserveSpot(), releaseSpot()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;IEventoAccesoRepository&lt;/b&gt;: create(), deleteById(), findMany(), findLatestAllowedByPlateAndSede()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ICobroRepository&lt;/b&gt;: create()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ICobroConsultaRepository&lt;/b&gt;: findByPlateSedeAndOperationalDay(), findMany()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;ICobroCajaRepository&lt;/b&gt;: findPendingByPlate(), findById()&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;IPagoRepository&lt;/b&gt;: registrarPago(), findByCobroId(), findByLlaveIdempotencia()" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fontSize=12;fillColor=#F8FAFC;strokeColor=#4F46E5;fontColor=#0F172A;" vertex="1" parent="sub_ports">
+      <mxGeometry x="402" y="42" width="372" height="630" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg_infra" value="4. Capa de Infraestructura — Patrones Factory, Adapter y Repository (backend/src/infrastructure/)" style="swimlane;startSize=32;align=left;spacingLeft=16;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontStyle=1;fontSize=15;fontColor=#92400E;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="1704" width="2480" height="430" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="sub_lpr_infra" value="Patrón Factory + Adaptadores LPR / OCR (infrastructure/adapters/)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#92400E;html=1;pointerEvents=0;" vertex="1" parent="pkg_infra">
+      <mxGeometry x="20" y="44" width="800" height="368" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_factory" value="&lt;small&gt;«factory»&lt;/small&gt; &lt;b&gt;LprReaderFactory&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;+ static resolveMode(cfg): 'simulator' | 'ocr'&lt;br&gt;+ static createImageRecognizer(cfg):&lt;br&gt;  IPlateOcrRecognizer" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_lpr_infra">
+      <mxGeometry x="18" y="46" width="318" height="120" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_fast_ocr" value="&lt;b&gt;FastApiOcrAdapter&lt;/b&gt; &lt;small&gt;«IPlateOcrRecognizer»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ recognize(image): OcrRecognitionResult&lt;br&gt;&lt;small&gt;HTTP POST /ocr/placa + fallback Plan B&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_lpr_infra">
+      <mxGeometry x="416" y="42" width="336" height="92" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_sim_ocr" value="&lt;b&gt;SimulatedImageOcrAdapter&lt;/b&gt; &lt;small&gt;«IPlateOcrRecognizer»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ recognize(image): OcrRecognitionResult&lt;br&gt;&lt;small&gt;Plan B local sin microservicio Python&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_lpr_infra">
+      <mxGeometry x="416" y="154" width="336" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_sim_lpr" value="&lt;b&gt;SimulatedLprAdapter&lt;/b&gt; &lt;small&gt;«ILprReader»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ readPlate(input): Promise&amp;lt;PlateReading&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_lpr_infra">
+      <mxGeometry x="18" y="266" width="318" height="82" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_ext_lpr" value="&lt;small&gt;«external microservice»&lt;/small&gt; &lt;b&gt;lpr-service (FastAPI 2.0)&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;POST /ocr/placa · GET /health&lt;br&gt;&lt;small&gt;FastALPR (YOLOv9 + fast-plate-ocr ONNX + CLAHE)&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#F3EEFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="sub_lpr_infra">
+      <mxGeometry x="416" y="266" width="336" height="82" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_fac_1" value="«create»" style="dashed=1;endArrow=open;strokeColor=#B45309;fontColor=#92400E;fontSize=11;exitX=1;exitY=0.35;entryX=0;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="inf_factory" target="inf_fast_ocr" parent="sub_lpr_infra"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_fac_2" value="«create»" style="dashed=1;endArrow=open;strokeColor=#B45309;fontColor=#92400E;fontSize=11;exitX=1;exitY=0.75;entryX=0;entryY=0.5;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" source="inf_factory" target="inf_sim_ocr" parent="sub_lpr_infra"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_ocr_http" value="HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#7C3AED;fontColor=#6D28D9;fontSize=11;exitX=1;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#FFFFFF;html=1;labelPlacement=auto;" edge="1" source="inf_fast_ocr" target="inf_ext_lpr" parent="sub_lpr_infra"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="sub_core_infra" value="Patrón Adapter — Seguridad, Reloj, BD, DIAN y Filtro Global HTTP" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#92400E;html=1;pointerEvents=0;" vertex="1" parent="pkg_infra">
+      <mxGeometry x="840" y="44" width="746" height="368" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_jwt" value="&lt;b&gt;HmacJwtTokenAdapter&lt;/b&gt;&lt;br&gt;&lt;small&gt;«implements ITokenService»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;HS256 vía Node crypto (sign / verify)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_core_infra">
+      <mxGeometry x="18" y="46" width="346" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_clock" value="&lt;b&gt;SystemClockAdapter&lt;/b&gt;&lt;br&gt;&lt;small&gt;«implements IClock»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;+ now(): Date" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_core_infra">
+      <mxGeometry x="382" y="46" width="346" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_pg_conn" value="&lt;b&gt;PostgresConnectionAdapter&lt;/b&gt;&lt;br&gt;&lt;small&gt;«implements IDatabaseConnection»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;- pool: pg.Pool · query() · transaction() · checkConnection()" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_core_infra">
+      <mxGeometry x="18" y="154" width="346" height="92" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_dian" value="&lt;b&gt;NoopElectronicInvoicingAdapter&lt;/b&gt;&lt;br&gt;&lt;small&gt;«implements IElectronicInvoicingPort»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;Contrato DIAN MVP (estado: 'NO_CONFIGURADA')" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_core_infra">
+      <mxGeometry x="382" y="154" width="346" height="92" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="inf_filter" value="&lt;b&gt;GlobalExceptionFilter&lt;/b&gt; &lt;small&gt;«ExceptionFilter»&lt;/small&gt; + &lt;b&gt;mapPostgresError()&lt;/b&gt;&lt;hr size=&quot;1&quot;/&gt;Traduce excepciones de dominio (400/401/404/409) y códigos PostgreSQL (23505, 23514, 23503) a respuestas HTTP uniformes." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=12;fillColor=#FEF2F2;strokeColor=#DC2626;fontColor=#0F172A;" vertex="1" parent="sub_core_infra">
+      <mxGeometry x="18" y="266" width="710" height="82" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="sub_repos_infra" value="Patrón Repository — Implementaciones PostgreSQL (infrastructure/database/repositories/)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#92400E;html=1;pointerEvents=0;" vertex="1" parent="pkg_infra">
+      <mxGeometry x="1650" y="44" width="810" height="368" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="repo_c1" value="&lt;b&gt;PostgresUsuarioRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«IUsuarioRepository» · pgcrypto bcrypt&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresSedeConfigRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ISedeConfigRepository»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresSiteSettingsRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ISiteSettingsRepository» · tx atómica&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=7;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_repos_infra">
+      <mxGeometry x="16" y="44" width="250" height="304" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="repo_c2" value="&lt;b&gt;PostgresTarifaRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ITarifaRepository»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresCupoRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ICupoRepository» · UPDATE atómico ±1&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresEventoAccesoRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«IEventoAccesoRepository»&lt;br&gt;Anti-passback + consultas filtradas&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=7;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_repos_infra">
+      <mxGeometry x="280" y="44" width="252" height="304" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="repo_c3" value="&lt;b&gt;PostgresCobroRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ICobroRepository» · UNIQUE día op.&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresCobroConsultaRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ICobroConsultaRepository»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresCobroCajaRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«ICobroCajaRepository»&lt;/small&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;b&gt;PostgresPagoRepository&lt;/b&gt;&lt;br&gt;&lt;small&gt;«IPagoRepository» · llave idempotencia&lt;/small&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=7;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="sub_repos_infra">
+      <mxGeometry x="546" y="44" width="248" height="304" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_p_auth" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_auth" target="uc_auth" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_set" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_settings" target="uc_settings" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_acc1" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.25;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_access" target="uc_entry" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_acc2" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.75;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_access" target="uc_exit" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_caja" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_caja" target="uc_caja" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_lpr" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_lpr" target="uc_lpr" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_q" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_queries" target="uc_queries" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_p_h" value="" style="dashed=1;endArrow=open;strokeColor=#2563EB;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_health" target="uc_health" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_app_dom_models" value="«uses» Modelos y Políticas" style="dashed=1;endArrow=open;strokeColor=#16A34A;fontColor=#14532D;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0.18;exitY=1;entryX=0.18;entryY=0;html=1;labelPlacement=auto;" edge="1" source="pkg_app" target="pkg_dom" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_app_dom_pat" value="«uses» Strategy y State" style="dashed=1;endArrow=open;strokeColor=#7C3AED;fontColor=#5B21B6;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0.52;exitY=1;entryX=0.52;entryY=0;html=1;labelPlacement=auto;" edge="1" source="pkg_app" target="pkg_dom" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_app_dom_ports" value="«depends on» Puertos (DIP)" style="dashed=1;endArrow=open;strokeColor=#4F46E5;fontColor=#312E81;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0.84;exitY=1;entryX=0.84;entryY=0;html=1;labelPlacement=auto;" edge="1" source="pkg_app" target="pkg_dom" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_inf_lpr_imp" value="«implements» IPlateOcrRecognizer / ILprReader" style="dashed=1;endArrow=block;endFill=0;strokeColor=#D97706;fontColor=#92400E;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0.18;exitY=0;entryX=0.18;entryY=1;html=1;labelPlacement=auto;" edge="1" source="pkg_infra" target="pkg_dom" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_inf_core_imp" value="«implements» ITokenService · IClock · IDatabaseConnection · DIAN" style="dashed=1;endArrow=block;endFill=0;strokeColor=#D97706;fontColor=#92400E;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0.52;exitY=0;entryX=0.52;entryY=1;html=1;labelPlacement=auto;" edge="1" source="pkg_infra" target="pkg_dom" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_inf_repo_imp" value="«implements» 10 I*Repository (DIP / ISP)" style="dashed=1;endArrow=block;endFill=0;strokeColor=#D97706;fontColor=#92400E;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0.84;exitY=0;entryX=0.84;entryY=1;html=1;labelPlacement=auto;" edge="1" source="pkg_infra" target="pkg_dom" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_repos_db" value="«uses»&lt;br&gt;DB" style="dashed=1;endArrow=open;strokeColor=#B45309;fontColor=#92400E;fontSize=11;labelBackgroundColor=#FFFBEB;exitX=0;exitY=0.5;entryX=1;entryY=0.5;html=1;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="sub_repos_infra" target="sub_core_infra" parent="pkg_infra"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="legend" value="&lt;b&gt;Leyenda UML &amp;amp; SOLID:&lt;/b&gt;  ───▷ Herencia (extends)  |  - - -▷ Implementación (implements)  |  ◆───→ Composición  |  ─── Asociación con multiplicidad  |  - - -→ Dependencia / «create»  ||  &lt;b&gt;6 Patrones en código:&lt;/b&gt; Strategy · State · Chain of Responsibility · Factory · Adapter · Repository  ||  &lt;b&gt;5 SOLID:&lt;/b&gt; SRP · OCP · LSP · ISP · DIP" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="40" y="2156" width="2480" height="48" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
+  </diagram>
+</mxfile>
