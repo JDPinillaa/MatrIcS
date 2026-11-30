@@ -1,10 +1,7 @@
 # DOCUMENTO DE ANÁLISIS — SISTEMA DE PARQUEADERO AUTOMATIZADO POR LECTURA DE PLACAS (MatrIcS MVP)
 
-> **Lista de verificación antes de exportar a PDF (`PROYECTO MVP – MATRICS.ZIP`):**
->
-> - Agregar **portada y subportada institucional UAM** e **infografía del manual de marca institucional UAM**.
-> - Insertar los **diagramas elaborados** en la sección **C** (Casos de Uso, Clases SOLID+Patrones, MER de `docs/DiagramaSoftwareParqueadero.png` y Mockups).
-> - Confirmar los roles PO/SM oficiales y pegar el enlace público del video de funcionamiento.
+**Institución:** Universidad Autónoma de Manizales (UAM) · Facultad de Ingeniería · Ingeniería de Software II  
+**Aplicación web desplegada:** [https://matrics.vercel.app/](https://matrics.vercel.app/) · **API / Swagger:** [https://matrics-backend.onrender.com/api/docs](https://matrics-backend.onrender.com/api/docs)
 
 ---
 
@@ -122,12 +119,12 @@ Construir una plataforma modular, confiable y auditable de gestión vehicular po
 ### B.8. Roles y Responsabilidades (Scrum)
 
 
-| Integrante                        | Usuario GitHub               | Rol Scrum         | Responsabilidades técnicas                                                                                                        |
-| :--------------------------------- | :---------------------------- | :----------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| **Juan Diego Pinilla**            | `JDPinillaa`                 | `[PO / SM]` · Dev | `TT-04` (Frontend base + Barrera), `HU-04` (Validación manual), `HU-08` (Consultas).                                              |
-| **María Camila Méndez Ramírez**   | `LaMendez006`                | Dev               | `TT-02` (MER, SQL, Docker Compose), `HU-02` (Tarifas/Cupos), `HU-06` (Pago idempotente).                                          |
-| **Johan Andrés Villada Valencia** | `VilladaV`                   | Dev               | `TT-03` (Backend, Swagger, Errores PG), `HU-03` (Ingreso/Cupos), `HU-07` (Salida), `HU-09` (OCR/LPR), CI y documentación técnica. |
-| **María Paz Bustamante**          | `mariapazbustamante-commits` | Dev               | `TT-01` (Modelado UML y Mockups), `HU-01` (Auth/Roles), `HU-05` (Motor de Cobro).                                                 |
+| Integrante                        | Usuario GitHub               | Rol Scrum                          | Responsabilidades técnicas                                                                                                                      |
+| :--------------------------------- | :---------------------------- | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Juan Diego Pinilla**            | `JDPinillaa`                 | Product Owner · Dev Frontend       | Gestión del Product Backlog e Issues, despliegue web (`Vercel`/`Render`), `TT-04` (Frontend base + Barrera), `HU-04` (Validación manual), `HU-08` (Consultas), diagramas UML. |
+| **Johan Andrés Villada Valencia** | `VilladaV`                   | Scrum Master · Dev Backend / QA    | Facilitación Scrum/GitFlow, CI/CD, auditoría integral, `TT-03` (Backend, Swagger, Errores PG), `HU-03` (Ingreso/Cupos), `HU-07` (Salida), `HU-09` (OCR/LPR). |
+| **María Camila Méndez Ramírez**   | `LaMendez006`                | Dev · Base de Datos y Caja         | `TT-02` (MER, SQL, Docker Compose), `HU-02` (Tarifas/Cupos), `HU-06` (Pago idempotente).                                                        |
+| **María Paz Bustamante**          | `mariapazbustamante-commits` | Dev · Diseño, Auth y Cobros        | `TT-01` (Modelado UML y Mockups), `HU-01` (Auth/Roles), `HU-05` (Motor de Cobro).                                                               |
 
 
 ---
@@ -153,8 +150,8 @@ Construir una plataforma modular, confiable y auditable de gestión vehicular po
 
 ### C.2. Artefactos Gráficos (Elaboración Manual — Sin IA)
 
-- **Diagrama de Casos de Uso:** `docs/DiagramaCasosDeUso.png` *(revisar alineación final en Draw.io antes de exportar a PDF)*.
-- **Diagrama de Clases (SOLID + Patrones):** `docs/DiagramaClases.png` *(alineado a `Strategy`, `Chain of Responsibility`, `State`, `Adapter`, `Factory` y `Repository`)*.
+- **Diagrama de Casos de Uso:** `docs/DiagramaCasosDeUso.png` (fuente editable `docs/DiagramaCasosDeUso.drawio`, 17 casos de uso reales con relaciones `«include»`/`«extend»` verificadas en `v1.0.1`).
+- **Diagrama de Clases (SOLID + Patrones):** `docs/DiagramaClases.png` (fuente editable `docs/DiagramaClases.drawio`, arquitectura hexagonal en 4 capas con `Strategy`, `Chain of Responsibility`, `State`, `Adapter`, `Factory` y `Repository`).
 - **Diagrama Entidad-Relación (MER):** `docs/DiagramaSoftwareParqueadero.png` (fuente editable `docs/DiagramaSoftwareParqueadero.drawio`, elaborado por María Camila Méndez Ramírez).
 - **Mockups de Alta Fidelidad:** `docs/Mockups_MVP_Parqueadero.pdf` (pantallas alineadas al manual de marca institucional).
 
@@ -166,10 +163,11 @@ Las 4 Tareas Técnicas (`TT-01`–`TT-04`) y 9 Historias de Usuario (`HU-01`–`
 
 ## D. Gestión, Estimación y Entregables
 
-- **Herramienta de Gestión (Tablero Scrum):** GitHub Projects en `https://github.com/JDPinillaa/MatrIcS` *(pegar URL directa del Project board y adjuntar captura del burndown/progreso)*.
-- **Repositorio de Código:** [https://github.com/JDPinillaa/MatrIcS](https://github.com/JDPinillaa/MatrIcS)
+- **Herramienta de Gestión (Tablero Scrum):** GitHub Projects — [https://github.com/users/JDPinillaa/projects/1](https://github.com/users/JDPinillaa/projects/1) y seguimiento de historias en [https://github.com/JDPinillaa/MatrIcS/issues](https://github.com/JDPinillaa/MatrIcS/issues)
+- **Repositorio de Código:** [https://github.com/JDPinillaa/MatrIcS](https://github.com/JDPinillaa/MatrIcS) (releases `v1.0.0` y `v1.0.1` en `main`)
+- **Aplicación Web Desplegada:** [https://matrics.vercel.app/](https://matrics.vercel.app/) (Backend API: [https://matrics-backend.onrender.com](https://matrics-backend.onrender.com))
 - **Video de Funcionamiento:** 
-- **Técnica de Estimación:** Planning Poker con escala Fibonacci (`3`, `5`, `8` puntos por historia; evidencia de votación del equipo).
+- **Técnica de Estimación:** Planning Poker con escala Fibonacci (`3`, `5`, `8` puntos por historia; evidencia de votación en `docs/VOTO_PLANNING_POKER.md`).
 - **Tabla de Iteraciones y Ceremonias Scrum (Sprints 1 y 2):**
 
 | Sprint | Duración | Objetivo del Sprint | Sprint Backlog (Ítems) | Resumen de Sprint Review | Resumen de Sprint Retrospectiva |
@@ -177,7 +175,7 @@ Las 4 Tareas Técnicas (`TT-01`–`TT-04`) y 9 Historias de Usuario (`HU-01`–`
 | **Sprint 1** | Semana 1 | Construir la base arquitectónica (BD, API, UI, diagramas, CI) y el flujo de autenticación, administración, ingreso y validación manual. | `TT-01` a `TT-04`, `HU-01`, `HU-02`, `HU-03`, `HU-04` (21 pts) | Se validó el arranque local con PostgreSQL 16 + NestJS + React, login JWT con roles, guardado atómico de tarifas/franjas/cupos, clasificación `CARRO`/`MOTO` y pausa por umbral (`LECTURA_MANUAL`). | **Qué salió bien:** trabajo paralelo sin bloqueos gracias a `openapi.yaml` y puertos segregados. **A mejorar:** mantener sincronizadas las restricciones SQL con las reglas del dominio (`AAA12`) y alinear las rutas del frontend a cada rol. |
 | **Sprint 2** | Semana 2 | Completar el ciclo financiero y operativo punta a punta (cobro diario, caja idempotente, salida, consultas, OCR `FastALPR`) y estabilizar el producto. | `HU-05`, `HU-06`, `HU-07`, `HU-08`, `HU-09` + auditoría integral (21 pts + opcionales) | Se demostraron los 8 escenarios mínimos de la guía, la lectura OCR real con `FastALPR` (`YOLOv9 + ONNX`), anti-passback, manejo de pernocta tras `06:00 AM` y 330+ pruebas automatizadas en verde. | **Qué salió bien:** la auditoría de vida real detectó bordes críticos (cruce de día operativo, doble ingreso y zona horaria en Consultas) antes de la entrega. **A mejorar:** actualizar diagramas UML en paralelo a cada refactorización mayor. |
 - **Script de Creación de BD:** `database/init/01-schema.sql` y `database/init/02-seed.sql`.
-- **Documentación de Endpoints (OpenAPI / Swagger):** `backend/openapi.yaml` y Swagger UI interactivo en `http://localhost:3000/api/docs` (JSON en `/api/docs-json`).
+- **Documentación de Endpoints (OpenAPI / Swagger):** `backend/openapi.yaml`, Swagger UI interactivo en `http://localhost:3000/api/docs` (JSON en `/api/docs-json`) y captura real en `docs/manuales/capturas/10-swagger-openapi.png`.
 - **Propuesta de Infraestructura Productiva:** `docs/PROPUESTA_INFRAESTRUCTURA_PRODUCCION.md`.
 - **Manuales (para carpeta `MANUALES/`):**
   - `docs/manuales/MANUAL_DE_INSTALACION.md`

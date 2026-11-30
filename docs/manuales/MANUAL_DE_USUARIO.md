@@ -1,88 +1,142 @@
-# Manual de Usuario — MatrIcS (MVP Parqueadero LPR)
+# Manual de Usuario — MatrIcS
 
-**Audiencia:** Operadores de carril/caja y Administradores del parqueadero.  
-
----
-
-## 1. Acceso al Sistema (Inicio de Sesión)
-
-1. Abre el navegador web e ingresa a la URL del sistema (`http://localhost:5173` en entorno local).
-2. En la pantalla **Iniciar sesión**, digita tu **Correo electrónico** y **Contraseña** asignados según tu rol (`OPERADOR` o `ADMINISTRADOR`).
-3. Haz clic en **Ingresar**. Si tus credenciales son válidas, el sistema te redirige automáticamente al panel correspondiente a tu rol (**Carril de entrada/salida** para `OPERADOR`; **Administración de tarifas y cupos** para `ADMINISTRADOR`) y muestra en la barra de navegación superior únicamente los módulos autorizados para tu perfil.
-
-`captura de pantalla: Pantalla de Inicio de Sesión`
+**Dirigido a:** Operadores de entrada/salida, cajeros y administradores del parqueadero.
 
 ---
 
-## 2. Guía de Uso Paso a Paso
+## 1. Cómo entrar al programa
 
-### 2.1. Carril de Entrada (Ingreso por Placa, OCR y Control de Cupos)
-1. En la barra de navegación superior, selecciona **Carril de entrada/salida**. En la esquina superior derecha verás en vivo los indicadores **Cupos carro** y **Cupos moto** (`ocupados/capacidad`).
-2. Puedes ingresar una lectura de dos formas:
-   - **Desde foto o video (OCR `FastALPR` / `HU-09`):** carga una imagen (`.jpg`, `.jfif`, `.png`, `.webp`) o video (`.mp4`, `.webm`, `.mov`) y haz clic en **Leer con OCR** para completar automáticamente la placa y el nivel de confianza.
-   - **Desde el simulador:** digita directamente la placa y su porcentaje de confianza.
-3. El sistema clasifica automáticamente el vehículo según el formato colombiano:
-   - **CARRO:** 3 letras y 3 números (ej. `ABC123`).
-   - **MOTO:** 3 letras, 2 números y 1 letra (ej. `XYZ45A`) o 3 letras y 2 números (ej. `MNP78`).
-4. Verifica el indicador visual de la **Barrera Simulada**:
-   - **ABIERTA (verde):** había cupo disponible, la placa no tenía un ingreso activo previo y la confianza fue suficiente. Se descontó 1 cupo, se registró el ingreso (y el cobro diario si aplica) y la barrera vuelve a cerrarse automáticamente tras `4,5 s`.
-   - **LLENO (alerta):** no quedan cupos disponibles para ese tipo de vehículo. La barrera permanece cerrada y no se registra el ingreso.
-   - **CERRADA (rojo):** la lectura requiere validación manual, la placa ya registra un ingreso activo (anti-passback) o fue rechazada.
+Puede usar **MatrIcS** de dos formas:
+- **Por internet (la más fácil):** abra Google Chrome, Microsoft Edge o cualquier navegador y escriba en la barra de direcciones: **`https://matrics.vercel.app/`**
+- **En el computador del parqueadero (sin internet):** haga doble clic en el archivo **`INICIAR_MATRICS.bat`** dentro de la carpeta `EJECUTABLE` y el navegador abrirá automáticamente **`http://localhost:5173`**.
 
-`captura de pantalla real Carril de Entrada con Barrera ABIERTA y estado LLENO`
+### Iniciar sesión paso a paso
+1. Escriba su **Correo electrónico** (entregado por el administrador del parqueadero).
+2. Escriba su **Contraseña** (puede tocar el ícono del ojito si desea ver lo que escribió).
+3. Haga clic en el botón negro **Ingresar**.
+4. El sistema lo llevará automáticamente a su pantalla de trabajo:
+   - Si usted es **Operador / Cajero**, entrará directo al **Carril de entrada/salida** y verá arriba solo las pestañas que necesita (*Carril de entrada/salida*, *Caja de pagos* y *Consultas*).
+   - Si usted es **Administrador**, entrará directo a **Administración de tarifas y cupos** y también tendrá acceso a *Consultas*.
 
-### 2.2. Validación y Digitación Manual por Baja Confianza
-1. Si la lectura llega con una confianza **inferior al umbral configurado** (por defecto `80%`), la barrera permanece **CERRADA** y se habilita el panel de validación manual.
-2. Selecciona el **Movimiento a confirmar** (**Ingreso** o **Salida**), revisa o corrige la placa sugerida y elige una acción:
-   - **Confirmar placa:** valida el formato, anti-passback/ingreso activo y cupo o pago, abre la barrera si corresponde y guarda el evento marcado como **`LECTURA_MANUAL`** con tu usuario autenticado.
-   - **Descartar lectura:** cancela la operación si se trató de un falso positivo.
-
-`captura de pantalla real: Flujo de Validación Manual de Placa`
-
-### 2.3. Caja de Pagos (Efectivo, Datáfono, QR Bre-B y Pase Diario)
-1. En la barra de navegación superior, abre **Caja de pagos**.
-2. Digita la placa del vehículo (o haz clic directamente sobre un cobro **Pendiente** en la tabla *Cobros del turno*) para consultar su cobro **PENDIENTE** (incluyendo vehículos que hayan pernoctado tras las `06:00 AM`).
-3. Elige el método de pago (**Efectivo**, **Datáfono** o **QR Bre-B**; en efectivo ingresa el valor recibido para calcular automáticamente el cambio) y haz clic en **Registrar pago**.
-4. El cobro pasa a estado **PAGADO** y queda habilitado un **pase vigente hasta las `05:59:59`** del día operativo: el vehículo puede salir y volver a entrar en la misma sede sin generar un cobro nuevo.
-5. Si presionas el botón de pago dos veces por error, el sistema es **idempotente**: no duplica el registro ni cobra dos veces.
-
-`captura de pantalla real: Módulo de Caja de Pagos`
-
-### 2.4. Carril de Salida (Verificación de Ingreso Activo, Cobro y Apertura)
-1. En el carril de salida, ingresa o captura con OCR la placa del vehículo que desea retirarse y haz clic en **Registrar salida**.
-2. El sistema verifica primero que el vehículo tenga un ingreso activo en la sede y luego revisa el estado de su cobro (del día operativo en curso o de pernocta pendiente):
-   - **Moto exenta (`$0`) o vehículo sin cobro pendiente:** la barrera cambia a **ABIERTA** (*"Barrera Abierta: Moto exenta de cobro"*), registra la salida y libera 1 cupo.
-   - **Carro con cobro `PAGADO`:** la barrera cambia a **ABIERTA** (*"Barrera Abierta: Pase diario vigente"*), registra la salida y libera 1 cupo.
-   - **Carro con cobro `PENDIENTE`:** la barrera permanece **CERRADA** (*"Barrera Cerrada: Cobro pendiente de pago"*), no registra salida y no libera cupo hasta que pague en caja.
-   - **Vehículo sin ingreso activo:** la barrera permanece **CERRADA** informando que la placa no figura dentro de la sede.
-
-`captura de pantalla real: Carril de Salida — Barrera CERRADA por cobro pendiente y ABIERTA tras pago`
-
-### 2.5. Administración de Tarifas, Franjas y Cupos *(Solo Administrador)*
-1. Ingresa con rol **ADMINISTRADOR** y selecciona **Administración de tarifas y cupos**.
-2. Modifica las tarifas diurna y nocturna de carros, la tarifa de motos (`$0` para exención o valor positivo), los horarios de franja, el umbral de confianza o los cupos máximos.
-3. Haz clic en **Guardar**. El sistema impedirá guardar si la tarifa nocturna es mayor o igual que la diurna (para tarifas positivas) o si ingresas cupos negativos.
-
-`captura de pantalla real: Panel de Administración de Tarifas y Cupos`
-
-### 2.6. Consultas e Historial
-1. Selecciona **Consultas** en el menú principal.
-2. Alterna entre la pestaña **Eventos de acceso** y **Cobros generados**.
-3. Filtra por **placa** (búsqueda total o parcial), **fecha / día operativo** y **estado** (`PENDIENTE`, `PAGADO`, `EXENTO`) o **modo de captura** (`AUTOMATICA`, `LECTURA_MANUAL`).
-
-`captura de pantalla real: Pantalla de Consultas de Eventos y Cobros`
+![Pantalla de inicio de sesión de MatrIcS](capturas/01-login.png)
 
 ---
 
-## 3. Solución de Problemas (Preguntas Frecuentes)
+## 2. Cómo registrar la entrada de un vehículo
 
-| Problema / Mensaje en pantalla | Causa probable | Cómo resolverlo |
+1. Haga clic en la pestaña **Carril de entrada/salida** (arriba a la izquierda).
+2. En la esquina superior derecha siempre verá cuántos cupos están ocupados y cuántos caben en total (por ejemplo: **Cupos carro 2/50** y **Cupos moto 2/30**).
+3. Para ingresar la placa tiene **dos opciones muy simples**:
+   - **Opción A — Desde una foto o video:** haga clic en **Seleccionar archivo**, elija la foto del vehículo y presione **Leer con OCR**. El programa leerá la placa automáticamente y llenará la casilla por usted.
+   - **Opción B — Escribiéndola manualmente:** digite la placa en el cuadro **Placa detectada** (sin espacios ni guiones, por ejemplo `JNU540` para carro o `XYZ45A` / `MNP78` para moto).
+4. Haga clic en el botón negro **Registrar ingreso**.
+5. Observe el dibujo de la **Barrera** a la izquierda:
+   - **Verde (ABIERTA):** ¡Todo listo! El vehículo puede pasar. El sistema ya descontó 1 cupo, guardó el cobro del día (si aplica) y la barrera volverá a bajarse sola en pocos segundos.
+   - **Aviso LLENO:** Ya no quedan cupos libres para ese tipo de vehículo (carro o moto). La barrera no se levanta hasta que salga otro vehículo.
+   - **Rojo (CERRADA):** El vehículo ya figura dentro del parqueadero o la foto salió borrosa y requiere su confirmación (ver paso 3).
+
+![Carril de entrada con lectura automática de placa JNU540, cupos en vivo y barrera abierta](capturas/02-carril-ocr-abierta.png)
+
+> **¿Cómo sabe el programa si es carro o moto?** Lo hace solo mirando la placa colombiana: 3 letras y 3 números (`ABC123`) es **Carro**; 3 letras, 2 números y 1 letra (`XYZ45A`) o 3 letras y 2 números (`MNP78`) es **Moto**.
+
+---
+
+## 3. Qué hacer si la cámara lee la placa borrosa (Validación manual)
+
+Cuando una placa está sucia, doblada o mal iluminada, el programa **no levanta la barrera por seguridad** y abre un cuadro naranja pidiéndole a usted que confirme los caracteres.
+
+1. Mire el vehículo y revise la placa sugerida en pantalla.
+2. Elija si el vehículo está haciendo un **Ingreso** o una **Salida**.
+3. Si alguna letra o número quedó mal leído, corríjalo en la casilla **Placa a confirmar o corregir**.
+4. Presione:
+   - **Confirmar placa:** si la placa está correcta y desea dejar pasar el vehículo. Su nombre quedará guardado automáticamente como responsable de la confirmación.
+   - **Descartar lectura:** si fue una lectura equivocada o una falsa alarma (no registra nada ni abre la barrera).
+
+![Pantalla de validación manual cuando la lectura tiene baja confianza](capturas/03-carril-validacion-manual.png)
+
+---
+
+## 4. Cómo cobrar en Caja y entregar el pase del día
+
+Antes de salir, los conductores de **carro** (y motos si tienen tarifa configurada) pagan en caja una tarifa única válida para toda la jornada operativa (hasta las **05:59 de la mañana del día siguiente**).
+
+1. Haga clic en la pestaña **Caja de pagos**.
+2. Busque el vehículo de cualquiera de estas dos maneras:
+   - Escriba la placa en **Placa del vehículo** y haga clic en **Buscar cobro**, **o**
+   - Haga clic directamente sobre la fila del vehículo en la tabla **Cobros del turno** (parte inferior).
+3. Verá en pantalla el valor total a pagar (por ejemplo **$ 4.000**).
+4. Seleccione cómo pagará el conductor: **Efectivo**, **Datáfono** o **QR Bre-B**.
+   - Si paga en **Efectivo**, escriba cuánto dinero le entregó (por ejemplo `10000`) y el sistema le calcula automáticamente cuánto debe devolver de **Cambio** (`$ 6.000`).
+5. Haga clic en el botón negro **Registrar pago**.
+
+![Módulo de Caja de pagos con cobro pendiente y cálculo automático de cambio](capturas/05-caja-cobro-pendiente.png)
+
+6. En pantalla aparecerá el **Comprobante de pago** con el número de recibo y la hora hasta la cual el pase es válido (**05:59:59**). Con ese pase el conductor puede salir y volver a entrar durante la misma jornada sin volver a pagar.
+
+![Comprobante de pago registrado en Caja con pase diario vigente](capturas/06-caja-comprobante-pago.png)
+
+> **Tranquilo si hace doble clic por error:** si presiona *Registrar pago* dos veces seguidas, el programa no cobra dos veces ni duplica el recibo.
+
+---
+
+## 5. Cómo registrar la salida de un vehículo
+
+1. Vuelva a la pestaña **Carril de entrada/salida**.
+2. Lea la placa con foto (**Leer con OCR**) o escríbala en **Placa detectada**.
+3. Haga clic en el botón **Registrar salida** (el último botón de la columna derecha).
+4. El programa revisa automáticamente si el vehículo puede salir:
+   - **Si todavía NO ha pagado:** la barrera permanece **CERRADA** con el mensaje *"Cobro pendiente de pago"*. Pídale al conductor que se acerque primero a **Caja de pagos**.
+
+![Barrera cerrada en salida porque el vehículo tiene un cobro pendiente](capturas/04-carril-salida-pendiente.png)
+
+   - **Si YA pagó (o es una moto sin cobro):** la barrera sube a verde (**ABIERTA**) con el mensaje *"Pase diario vigente"* o *"Moto exenta de cobro"*, registra la salida y libera automáticamente 1 cupo en el parqueadero.
+
+![Barrera abierta en salida al validar el pase diario vigente](capturas/07-carril-salida-abierta.png)
+
+---
+
+## 6. Cómo cambiar tarifas, horarios y cupos *(Solo Administrador)*
+
+1. Ingrese con una cuenta de **Administrador** y abra la pestaña **Administración de tarifas y cupos**.
+2. Allí puede modificar fácilmente:
+   - **Tarifas por tipo de vehículo:** precio de día y de noche para Carros y Motos (si deja `$ 0` en ambas casillas de Moto, las motos quedan gratis).
+   - **Franjas horarias:** a qué hora empieza el turno de día (por defecto `06:00 - 18:00`) y el de noche (`18:00 - 06:00`).
+   - **Cupos por tipo de vehículo:** use los botones **`-`** y **`+`** para ajustar cuántos carros y motos caben en el parqueadero.
+   - **Nivel mínimo de lectura automática:** porcentaje mínimo de seguridad para abrir la barrera sin preguntar al operador (por defecto `80%`).
+3. Haga clic en **Guardar cambios** (esquina inferior derecha). Los nuevos precios aplican únicamente a vehículos que entren de ahí en adelante; nunca alteran cobros anteriores.
+
+![Panel de Administración de tarifas, franjas horarias y cupos](capturas/08-administracion-tarifas-cupos.png)
+
+---
+
+## 7. Cómo consultar el historial de entradas, salidas y pagos
+
+1. Haga clic en la pestaña **Consultas** (disponible para Operadores y Administradores).
+2. En la parte superior derecha puede alternar entre **Accesos** (todas las entradas y salidas con hora de Colombia) y **Cobros** (todos los pagos pendientes, pagados o exentos).
+3. Puede filtrar escribiendo la placa completa o solo una parte (por ejemplo `JNU`), eligiendo una fecha o seleccionando un estado, y luego hacer clic en **Buscar**.
+
+![Pantalla de Consultas mostrando el historial de accesos](capturas/09-consultas-eventos.png)
+
+![Pantalla de Consultas mostrando el historial de cobros del parqueadero](capturas/09b-consultas-cobros.png)
+
+---
+
+## 8. Cómo cerrar sesión al terminar su turno
+
+Cuando termine su jornada, haga clic en el botón **Cerrar sesión** en la esquina superior derecha. Así ninguna otra persona podrá registrar movimientos con su usuario.
+
+---
+
+## 9. Preguntas frecuentes y solución rápida de problemas
+
+| Situación o mensaje en pantalla | ¿Por qué ocurre? | ¿Cómo solucionarlo? |
 | :--- | :--- | :--- |
-| **"Formato de placa inválido"** | La placa tiene espacios, guiones o no cumple `AAA123`, `AAA12A` ni `AAA12`. | Verifica que tenga 3 letras seguidas de 3 dígitos (carro) o 3 letras + 2 dígitos (+ letra opcional) para moto, sin guiones. |
-| **La barrera de entrada muestra "LLENO"** | Los cupos disponibles para ese tipo de vehículo (`CARRO` o `MOTO`) llegaron a `0`. | Espera a que salga un vehículo del mismo tipo o solicita al administrador ajustar la capacidad en Administración. |
-| **La barrera de salida no abre ("Cobro pendiente de pago")** | El vehículo tiene un cobro en estado `PENDIENTE` para el día operativo en curso. | Dirige al conductor a **Caja de pagos**, registra el pago en efectivo y vuelve a leer la placa en salida. |
-| **La barrera se queda cerrada pidiendo validación manual** | La confianza de la lectura LPR fue inferior al umbral configurado (ej. `60% < 80%`). | Revisa la placa en pantalla, corrígela si es necesario y haz clic en **Confirmar** (o **Descartar** si fue un falso positivo). |
-| **"La tarifa nocturna debe ser menor que la diurna"** | La tarifa nocturna ingresada es mayor o igual que la diurna: el campo se marca en rojo, el botón **Guardar** se deshabilita y la barra inferior muestra "Revisa las tarifas marcadas". | Ingresa un valor nocturno menor al diurno (o `$0` en ambas solo para motos exentas). |
-| **Aviso superior "Backend sin conexión"** | El servidor API (`localhost:3000`) está apagado o la red local se interrumpió. | Verifica que el backend esté corriendo (`npm run start:dev`) y haz clic en **Reintentar**. |
-| **"Acceso denegado (403 Forbidden)"** | Intentaste acceder a una función exclusiva de `ADMINISTRADOR` usando una cuenta de `OPERADOR`. | Cierra sesión e ingresa con una cuenta con rol `ADMINISTRADOR`. |
-| **Presioné "Registrar pago" dos veces por accidente** | Doble clic o reintento de red sobre el mismo cobro. | No te preocupes: el pago es **idempotente** y el sistema solo registra una transacción y devuelve el recibo vigente. |
+| **"Formato de placa inválido"** | La placa tiene espacios, guiones o le faltan/sobran caracteres. | Escríbala sin guiones ni espacios: 3 letras + 3 números para carro (`ABC123`) o 3 letras + 2 números (+ letra opcional) para moto (`XYZ45A` o `MNP78`). |
+| **La barrera de entrada dice "LLENO"** | Ya se ocuparon todos los cupos disponibles para carros o para motos. | Espere a que salga un vehículo del mismo tipo o avise al administrador si necesita ampliar la capacidad. |
+| **La barrera de salida dice "Cobro pendiente de pago"** | El conductor intenta salir sin haber pagado todavía en caja. | Indíquele pasar por **Caja de pagos**, registre el pago y vuelva a presionar **Registrar salida**. |
+| **La barrera dice que la placa ya ingresó** | Ese vehículo ya tiene una entrada activa sin salida registrada. | Verifique en **Consultas** si ya estaba dentro; si ya había salido antes, registre primero su salida. |
+| **La barrera se detiene y abre el cuadro naranja** | La lectura de la placa tuvo poca claridad (debajo del porcentaje mínimo). | Verifique visualmente la placa, corríjala si es necesario y presione **Confirmar placa** (o **Descartar lectura** si fue un error). |
+| **No me deja guardar una nueva tarifa nocturna** | Por regla del parqueadero, la tarifa de noche siempre debe ser más económica que la de día. | Ingrese un valor nocturno menor al diurno (o `$ 0` en ambos campos si desea dejar motos sin cobro). |
+| **Aparece aviso "Sin conexión con el servidor"** | Se perdió temporalmente internet o el programa local está apagado. | Si usa la versión web espere unos segundos y toque **Reintentar**; si usa la versión local verifique que la ventana de `INICIAR_MATRICS.bat` esté abierta. |
+| **No veo la pestaña de Administración** | Su cuenta tiene permiso de **Operador** (solo carril, caja y consultas). | Si necesita cambiar tarifas o cupos, cierre sesión e ingrese con una cuenta de **Administrador**. |
+| **Presioné "Registrar pago" dos veces sin querer** | Doble clic accidental al cobrar en caja. | No ocurre ningún problema: el programa protege el cobro y nunca factura ni cobra dos veces. |
