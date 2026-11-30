@@ -1,0 +1,208 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="matrics-prod-infra" name="Infraestructura Produccion">
+    <mxGraphModel adaptiveColors="auto" dx="2380" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2380" pageHeight="1400" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="Diagrama de Infraestructura Productiva — MatrIcS (Arquitectura Híbrida Edge + Google Cloud Platform)" style="text;html=1;align=center;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+      <mxGeometry x="40" y="14" width="2300" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="zone_users" value="Clientes Web (Operación y Administración)" style="swimlane;startSize=30;align=left;spacingLeft=12;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.8;fontStyle=1;fontSize=13;fontColor=#0F172A;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="70" width="410" height="230" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="u_oper" value="&lt;b&gt;Operador de Carril y Caja&lt;/b&gt;&lt;br&gt;&lt;small&gt;Navegador Web · Carril, Caja, Consultas&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#E7F6EC;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="zone_users">
+      <mxGeometry x="25" y="48" width="360" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="u_admin" value="&lt;b&gt;Administrador de Parqueadero&lt;/b&gt;&lt;br&gt;&lt;small&gt;Navegador Web · Tarifas, Franjas, Cupos, Auditoría&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="zone_users">
+      <mxGeometry x="25" y="138" width="360" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="zone_edge" value="1. Capa de Sede — Edge / On-Premise (1 a N Sedes · VLAN Aislada)" style="swimlane;startSize=32;align=left;spacingLeft=12;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#92400E;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="340" width="410" height="946" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="edge_cam" value="&lt;b&gt;Cámaras LPR IP (Carriles E/S)&lt;/b&gt;&lt;br&gt;&lt;small&gt;Captura de placa y fotograma · Red LAN aislada&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="zone_edge">
+      <mxGeometry x="25" y="52" width="360" height="82" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="edge_ocr" value="&lt;b&gt;Servicio LPR/OCR Local (Opcional)&lt;/b&gt;&lt;br&gt;&lt;small&gt;FastAPI + FastALPR (YOLOv9 + ONNX)&lt;br&gt;Latencia &amp;lt; 500 ms sin saturar enlace WAN&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#F3EEFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="zone_edge">
+      <mxGeometry x="25" y="190" width="360" height="96" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="edge_gw" value="&lt;b&gt;Gateway de Sede (Mini-PC / Contenedor)&lt;/b&gt;&lt;br&gt;&lt;small&gt;Node.js + Redis Local · Identificado por SEDE_ID&lt;br&gt;· Caché local de pases diarios (06:00–05:59)&lt;br&gt;· Cola offline ante cortes de internet&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontColor=#0F172A;" vertex="1" parent="zone_edge">
+      <mxGeometry x="25" y="366" width="360" height="132" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="edge_redis" value="&lt;b&gt;Redis Local&lt;/b&gt;&lt;br&gt;&lt;small&gt;Caché de pases + Cola offline&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontSize=12;fillColor=#F3EEFF;strokeColor=#7C3AED;fontColor=#0F172A;" vertex="1" parent="zone_edge">
+      <mxGeometry x="155" y="564" width="230" height="88" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="edge_barrier" value="&lt;b&gt;Barreras Físicas Electromecánicas&lt;/b&gt;&lt;br&gt;&lt;small&gt;Controlador PLC / Relé (GPIO · Modbus/TCP)&lt;br&gt;Apertura condicionada a RN-06 + respaldo manual&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#0F172A;" vertex="1" parent="zone_edge">
+      <mxGeometry x="25" y="728" width="360" height="96" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="edge_note" value="&lt;b&gt;Escalabilidad Multi-Sede:&lt;/b&gt; Alta de nueva sede sin redespliegues (solo config en BD + credencial Secret Manager + contenedor con SEDE_ID)." style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#334155;" vertex="1" parent="zone_edge">
+      <mxGeometry x="25" y="856" width="360" height="66" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_cam_ocr" value="Imagen LAN" style="endArrow=classic;strokeColor=#7C3AED;fontColor=#6D28D9;fontSize=11;labelBackgroundColor=#FFFBEB;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelPlacement=auto;" edge="1" source="edge_cam" target="edge_ocr" parent="zone_edge"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_ocr_gw" value="Placa + Confianza" style="endArrow=classic;strokeColor=#B45309;fontColor=#92400E;fontSize=11;labelBackgroundColor=#FFFBEB;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelPlacement=auto;" edge="1" source="edge_ocr" target="edge_gw" parent="zone_edge"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_gw_redis" value="Lee / Encola" style="endArrow=classic;startArrow=classic;strokeColor=#7C3AED;fontColor=#6D28D9;fontSize=11;labelBackgroundColor=#FFFBEB;exitX=0.68;exitY=1;entryX=0.5;entryY=0;html=1;labelPlacement=auto;" edge="1" source="edge_gw" target="edge_redis" parent="zone_edge"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_gw_bar" value="GPIO / Modbus" style="endArrow=classic;strokeColor=#D97706;fontColor=#92400E;fontSize=11;labelBackgroundColor=#FFFBEB;exitX=0.18;exitY=1;entryX=0.18;entryY=0;html=1;labelPlacement=auto;" edge="1" source="edge_gw" target="edge_barrier" parent="zone_edge"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="zone_perim" value="2. Seguridad y Red (Perímetro)" style="swimlane;startSize=32;align=left;spacingLeft=12;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#991B1B;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="556" y="70" width="290" height="1216" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="per_dns" value="&lt;b&gt;Cloud DNS&lt;/b&gt;&lt;br&gt;&lt;small&gt;Dominio corporativo&lt;br&gt;Certificado TLS 1.3 administrado&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#DC2626;fontColor=#0F172A;" vertex="1" parent="zone_perim">
+      <mxGeometry x="25" y="72" width="240" height="84" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="per_lb" value="&lt;b&gt;Cloud Load Balancer&lt;/b&gt;&lt;br&gt;&lt;b&gt;+ Cloud Armor (WAF)&lt;/b&gt;&lt;br&gt;&lt;small&gt;HTTPS / TLS 1.3 · Mitigación DDoS&lt;br&gt;Reglas WAF y rate limiting&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEE2E2;strokeColor=#DC2626;strokeWidth=1.6;fontColor=#0F172A;" vertex="1" parent="zone_perim">
+      <mxGeometry x="25" y="232" width="240" height="114" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="per_vpn" value="&lt;b&gt;Túnel VPN Site-to-Site&lt;/b&gt;&lt;br&gt;&lt;b&gt;(IPsec / WireGuard) o mTLS&lt;/b&gt;&lt;br&gt;&lt;small&gt;Tráfico cifrado Sede ↔ VPC GCP&lt;br&gt;Certificado cliente / API key rotada c/90d&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEE2E2;strokeColor=#DC2626;strokeWidth=1.6;fontColor=#0F172A;" vertex="1" parent="zone_perim">
+      <mxGeometry x="25" y="636" width="240" height="132" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="per_sec_note" value="&lt;b&gt;Cumplimiento Ley 1581/2012:&lt;/b&gt;&lt;br&gt;· TLS 1.3 en tránsito&lt;br&gt;· AES-256 / CMEK en reposo&lt;br&gt;· RBAC (OPERADOR / ADMIN)&lt;br&gt;· JWT corto + bcrypt (cost 10)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=8;fontSize=11;fillColor=#FFFFFF;strokeColor=#EF4444;fontColor=#334155;" vertex="1" parent="zone_perim">
+      <mxGeometry x="25" y="1028" width="240" height="146" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_dns_lb" value="Resuelve" style="endArrow=classic;strokeColor=#DC2626;fontColor=#991B1B;fontSize=11;labelBackgroundColor=#FEF2F2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelPlacement=auto;" edge="1" source="per_dns" target="per_lb" parent="zone_perim"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="zone_gcp" value="3. Google Cloud Platform — Entorno Productivo (Región us-east1 / southamerica-east1 · VPC Privada)" style="swimlane;startSize=32;align=left;spacingLeft=14;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontSize=14;fontColor=#1E3A8A;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="962" y="70" width="940" height="1216" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="gcp_app" value="3A. Capa de Aplicación (Stateless &amp; Autoescalable)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#3B82F6;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#1D4ED8;html=1;pointerEvents=0;" vertex="1" parent="zone_gcp">
+      <mxGeometry x="24" y="48" width="892" height="400" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="app_front" value="&lt;b&gt;Frontend SPA (React + Vite)&lt;/b&gt;&lt;br&gt;&lt;small&gt;Cloud Storage + Cloud CDN&lt;br&gt;(o Cloudflare Pages · Caché en borde)&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#EEF4FF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="gcp_app">
+      <mxGeometry x="24" y="48" width="260" height="96" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="app_api" value="&lt;b&gt;API Central — NestJS (Cloud Run)&lt;/b&gt;&lt;br&gt;&lt;small&gt;Contenedor stateless · Autoescalado min=1..N&lt;br&gt;Despliegue Blue-Green / Canary (10% → 100%)&lt;br&gt;Rollback &amp;lt; 30 s · Swagger /api/docs&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.8;fontColor=#0F172A;" vertex="1" parent="gcp_app">
+      <mxGeometry x="24" y="218" width="340" height="136" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="app_worker" value="&lt;b&gt;Worker Facturación / Notificaciones&lt;/b&gt;&lt;br&gt;&lt;small&gt;Cloud Run Service / Jobs&lt;br&gt;Suscrito a Pub/Sub · Emisión DIAN y auditoría&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#EEF4FF;strokeColor=#2563EB;fontColor=#0F172A;" vertex="1" parent="gcp_app">
+      <mxGeometry x="556" y="218" width="312" height="136" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="app_sec" value="&lt;b&gt;Google Secret Manager&lt;/b&gt;&lt;br&gt;&lt;small&gt;DB creds, JWT_SECRET, llaves pasarela y gateways&lt;br&gt;Inyección en runtime (Service Account mínima)&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FEF2F2;strokeColor=#DC2626;fontColor=#0F172A;" vertex="1" parent="gcp_app">
+      <mxGeometry x="340" y="48" width="264" height="96" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="app_reg" value="&lt;b&gt;Google Artifact Registry&lt;/b&gt;&lt;br&gt;&lt;small&gt;Imágenes Docker multi-stage inmutables&lt;br&gt;(SHA + tag semántico vX.Y.Z, sin :latest)&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F0FDF4;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="gcp_app">
+      <mxGeometry x="624" y="48" width="244" height="96" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_front_api" value="REST / HTTPS" style="endArrow=classic;strokeColor=#2563EB;fontColor=#1D4ED8;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.38;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_front" target="app_api" parent="gcp_app"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_sec_api" value="Secretos" style="dashed=1;endArrow=classic;strokeColor=#DC2626;fontColor=#991B1B;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.25;exitY=1;entryX=0.8;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_sec" target="app_api" parent="gcp_app"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_sec_wrk" value="Secretos" style="dashed=1;endArrow=classic;strokeColor=#DC2626;fontColor=#991B1B;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=1;entryX=0.2;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_sec" target="app_worker" parent="gcp_app"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_reg_wrk" value="Imagen Docker" style="dashed=1;endArrow=classic;strokeColor=#16A34A;fontColor=#15803D;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.65;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_reg" target="app_worker" parent="gcp_app"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="gcp_data" value="3B. Capa de Datos, Almacenamiento y Mensajería (VPC Privada — Sin IP Pública)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#5B21B6;html=1;pointerEvents=0;" vertex="1" parent="zone_gcp">
+      <mxGeometry x="24" y="498" width="892" height="450" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="db_prim" value="&lt;b&gt;Cloud SQL PostgreSQL 16&lt;/b&gt;&lt;br&gt;&lt;b&gt;(Primaria HA Multi-Zona)&lt;/b&gt;&lt;br&gt;&lt;small&gt;Transaccional R/W · Failover automático&lt;br&gt;Backups diarios + PITR 7 días&lt;br&gt;Migraciones expand-and-contract&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontSize=11;fillColor=#F3EEFF;strokeColor=#7C3AED;strokeWidth=1.8;fontColor=#0F172A;" vertex="1" parent="gcp_data">
+      <mxGeometry x="86" y="56" width="222" height="148" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="db_rep" value="&lt;b&gt;Cloud SQL Réplica Lectura&lt;/b&gt;&lt;br&gt;&lt;small&gt;Consultas historial (HU-08) y reportes&lt;br&gt;Particionado mensual (eventos/cobros)&lt;br&gt;Aísla carga analítica de carriles&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontSize=11;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#0F172A;" vertex="1" parent="gcp_data">
+      <mxGeometry x="360" y="56" width="212" height="148" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="gcs_photos" value="&lt;b&gt;Cloud Storage — Fotos Placas&lt;/b&gt;&lt;br&gt;&lt;small&gt;Bucket privado · Cifrado CMEK/AES-256&lt;br&gt;Lifecycle Policy: purga 30 días&lt;br&gt;(Ley 1581/2012) + Parquet &amp;gt; 12m&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontSize=11;fillColor=#ECFDF5;strokeColor=#059669;fontColor=#0F172A;" vertex="1" parent="gcp_data">
+      <mxGeometry x="614" y="56" width="206" height="148" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pubsub" value="&lt;b&gt;Cloud Pub/Sub — Bus de Eventos Asíncrono&lt;/b&gt;&lt;br&gt;&lt;small&gt;Tópicos: &lt;b&gt;vehiculo.ingresado&lt;/b&gt; · &lt;b&gt;pago.confirmado&lt;/b&gt; · &lt;b&gt;vehiculo.salido&lt;/b&gt; · &lt;b&gt;pases.sede.&amp;lt;sedeId&amp;gt;&lt;/b&gt;&lt;br&gt;Desacopla pagos, sincronización de pases con Gateways de sede, facturación DIAN y auditoría&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF9C3;strokeColor=#CA8A04;strokeWidth=1.8;fontColor=#0F172A;" vertex="1" parent="gcp_data">
+      <mxGeometry x="20" y="294" width="852" height="118" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_db_rep" value="Replica" style="dashed=1;endArrow=classic;strokeColor=#7C3AED;fontColor=#5B21B6;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="db_prim" target="db_rep" parent="gcp_data"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_rep_gcs" value="&amp;gt;12m" style="dashed=1;endArrow=classic;strokeColor=#059669;fontColor=#065F46;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.65;entryX=0;entryY=0.65;html=1;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="db_rep" target="gcs_photos" parent="gcp_data"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="gcp_obs" value="3C. Observabilidad y Operación (Cloud Operations Suite)" style="swimlane;startSize=28;align=left;spacingLeft=12;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#0369A1;html=1;pointerEvents=0;" vertex="1" parent="zone_gcp">
+      <mxGeometry x="24" y="992" width="892" height="198" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="obs_log" value="&lt;b&gt;Cloud Logging&lt;/b&gt;&lt;br&gt;&lt;small&gt;Logs JSON estructurados&lt;br&gt;correlationId · sedeId · placa enmascarada&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0F172A;" vertex="1" parent="gcp_obs">
+      <mxGeometry x="24" y="54" width="244" height="110" as="geometry"/>
+    </mxCell>
+    <mxCell id="obs_mon" value="&lt;b&gt;Cloud Monitoring &amp;amp; Uptime&lt;/b&gt;&lt;br&gt;&lt;small&gt;Latencia p95 · Error rate 5xx&lt;br&gt;Ocupación carriles · Estado gateways&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0F172A;" vertex="1" parent="gcp_obs">
+      <mxGeometry x="324" y="54" width="244" height="110" as="geometry"/>
+    </mxCell>
+    <mxCell id="obs_alert" value="&lt;b&gt;Alerting (On-Call Nivel 1)&lt;/b&gt;&lt;br&gt;&lt;small&gt;p95 &amp;gt; 1s · 5xx &amp;gt; 2% · Gateway offline &amp;gt; 2m&lt;br&gt;Notificación automática Slack / Correo&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF2F2;strokeColor=#DC2626;fontColor=#0F172A;" vertex="1" parent="gcp_obs">
+      <mxGeometry x="624" y="54" width="244" height="110" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_mon_alert" value="Dispara" style="endArrow=classic;strokeColor=#DC2626;fontColor=#991B1B;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="obs_mon" target="obs_alert" parent="gcp_obs"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="zone_cicd" value="4. CI/CD e Infraestructura como Código" style="swimlane;startSize=32;align=left;spacingLeft=12;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#14532D;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="2008" y="70" width="332" height="390" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cicd_gha" value="&lt;b&gt;GitHub Actions (CI/CD)&lt;/b&gt;&lt;br&gt;&lt;small&gt;· PRs: typecheck, lint, Jest, Vitest&lt;br&gt;· Tags vX.Y.Z: Docker build + Trivy scan&lt;br&gt;· Staging → aprobación manual → Prod&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="zone_cicd">
+      <mxGeometry x="20" y="50" width="292" height="128" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cicd_tf" value="&lt;b&gt;Terraform IaC&lt;/b&gt;&lt;br&gt;&lt;small&gt;Módulos: network, cloud_sql, cloud_run,&lt;br&gt;pubsub, gcs_photos, iam&lt;br&gt;Entornos aislados: dev / staging / prod&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;" vertex="1" parent="zone_cicd">
+      <mxGeometry x="20" y="218" width="292" height="136" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="zone_ext" value="5. Servicios Externos Integrados (Adapter)" style="swimlane;startSize=32;align=left;spacingLeft=12;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#334155;html=1;pointerEvents=0;" vertex="1" parent="1">
+      <mxGeometry x="2008" y="510" width="332" height="474" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ext_pay" value="&lt;b&gt;Pasarela de Pagos Productiva&lt;/b&gt;&lt;br&gt;&lt;small&gt;Wompi / Mercado Pago / PayU&lt;br&gt;Puerto: IPasarelaPago (Adapter)&lt;br&gt;Webhook firmado + llave de idempotencia&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.6;fontColor=#0F172A;" vertex="1" parent="zone_ext">
+      <mxGeometry x="20" y="64" width="292" height="134" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ext_dian" value="&lt;b&gt;Proveedor Tecnológico DIAN&lt;/b&gt;&lt;br&gt;&lt;small&gt;Facturación Electrónica Colombia&lt;br&gt;Puerto: IElectronicInvoicingPort (ya en MVP)&lt;br&gt;Emisión asíncrona sin acoplar caja (OCP/DIP)&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.6;fontColor=#0F172A;" vertex="1" parent="zone_ext">
+      <mxGeometry x="20" y="274" width="292" height="134" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="cost_box" value="&lt;b&gt;Costo Estimado GCP (24/7):&lt;/b&gt;&lt;br&gt;· 1 Sede: ~$150 USD/mes (VPN) | ~$114 (mTLS)&lt;br&gt;· 5 Sedes: ~$495 USD/mes (VPN) | ~$315 (mTLS)&lt;br&gt;&lt;small&gt;Referencia: PROPUESTA_INFRAESTRUCTURA_PRODUCCION.md&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fontSize=12;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="2008" y="1030" width="332" height="256" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_users_dns" value="HTTPS / TLS 1.3" style="endArrow=classic;strokeColor=#2563EB;fontColor=#1D4ED8;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="zone_users" target="per_dns" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_lb_front" value="Estáticos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=classic;strokeColor=#2563EB;fontColor=#1D4ED8;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;entryX=0;entryY=0.5;html=1;labelPlacement=auto;" edge="1" source="per_lb" target="app_front" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_lb_api" value="API HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=classic;strokeColor=#1D4ED8;fontColor=#1E3A8A;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.75;entryX=0;entryY=0.35;html=1;labelPlacement=auto;" edge="1" source="per_lb" target="app_api" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_gw_vpn" value="Eventos / Pases" style="endArrow=classic;startArrow=classic;strokeColor=#DC2626;fontColor=#991B1B;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;verticalAlign=bottom;labelPlacement=auto;" edge="1" source="edge_gw" target="per_vpn" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_vpn_api" value="mTLS / VPN" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=classic;strokeColor=#DC2626;fontColor=#991B1B;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;entryX=0;entryY=0.78;html=1;labelPlacement=auto;" edge="1" source="per_vpn" target="app_api" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_pubsub_vpn" value="pases.sede.&amp;lt;id&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=classic;strokeColor=#CA8A04;fontColor=#854D0E;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.75;html=1;labelPlacement=auto;" edge="1" source="pubsub" target="per_vpn" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_api_dbp" value="SQL R/W" style="endArrow=classic;strokeColor=#7C3AED;fontColor=#5B21B6;fontSize=11;labelBackgroundColor=#EFF6FF;exitX=0.52;exitY=1;entryX=0.5;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_api" target="db_prim" parent="zone_gcp"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_api_dbr" value="Lecturas HU-08" style="endArrow=classic;strokeColor=#8B5CF6;fontColor=#6D28D9;fontSize=11;labelBackgroundColor=#EFF6FF;exitX=0.88;exitY=1;entryX=0.38;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_api" target="db_rep" parent="zone_gcp"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_api_pub" value="Publica&lt;br&gt;eventos" style="endArrow=classic;dashed=1;strokeColor=#CA8A04;fontColor=#854D0E;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.07;exitY=1;entryX=0.033;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_api" target="pubsub" parent="zone_gcp"><mxGeometry x="0.32" relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_pub_wrk" value="Consume&lt;br&gt;eventos" style="endArrow=classic;dashed=1;strokeColor=#CA8A04;fontColor=#854D0E;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.972;exitY=0;entryX=0.94;entryY=1;html=1;labelPlacement=auto;" edge="1" source="pubsub" target="app_worker" parent="zone_gcp"><mxGeometry x="-0.32" relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_wrk_gcs" value="Fotos 30d" style="dashed=1;endArrow=classic;strokeColor=#059669;fontColor=#065F46;fontSize=11;labelBackgroundColor=#EFF6FF;exitX=0.45;exitY=1;entryX=0.48;entryY=0;html=1;labelPlacement=auto;" edge="1" source="app_worker" target="gcs_photos" parent="zone_gcp"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_data_obs" value="Logs, métricas y trazas" style="dashed=1;endArrow=classic;strokeColor=#0284C7;fontColor=#0369A1;fontSize=11;labelBackgroundColor=#EFF6FF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;labelPlacement=auto;" edge="1" source="gcp_data" target="gcp_obs" parent="zone_gcp"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_gha_reg" value="Push imagen" style="dashed=1;endArrow=classic;strokeColor=#16A34A;fontColor=#15803D;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.45;entryX=1;entryY=0.5;html=1;labelPlacement=auto;" edge="1" source="cicd_gha" target="app_reg" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_tf_gcp" value="Aprovisiona&lt;br&gt;GCP" style="dashed=1;endArrow=classic;strokeColor=#16A34A;fontColor=#15803D;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.23;html=1;labelPlacement=auto;" edge="1" source="cicd_tf" target="zone_gcp" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="e_wrk_pay" value="HTTPS /&lt;br&gt;Webhook" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=classic;startArrow=classic;strokeColor=#475569;fontColor=#334155;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.35;entryX=0;entryY=0.5;html=1;labelPlacement=auto;" edge="1" source="app_worker" target="ext_pay" parent="1"><mxGeometry x="0.35" relative="1" as="geometry"/></mxCell>
+    <mxCell id="e_wrk_dian" value="DIAN&lt;br&gt;Adapter" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=classic;strokeColor=#475569;fontColor=#334155;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.72;entryX=0;entryY=0.5;html=1;labelPlacement=auto;" edge="1" source="app_worker" target="ext_dian" parent="1"><mxGeometry x="0.35" relative="1" as="geometry"/></mxCell>
+
+    <mxCell id="legend" value="&lt;b&gt;Leyenda:&lt;/b&gt; Línea continua = Flujo síncrono (HTTPS / TLS 1.3, SQL, LAN, GPIO)  |  Línea discontinua = Asíncrono (Cloud Pub/Sub, replicación, CI/CD, secretos, observabilidad)  |  Alineado 100% con docs/PROPUESTA_INFRAESTRUCTURA_PRODUCCION.md" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="40" y="1320" width="2300" height="46" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
+  </diagram>
+</mxfile>
