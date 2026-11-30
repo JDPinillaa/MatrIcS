@@ -626,7 +626,7 @@ paths:
                 imagen:
                   type: string
                   format: binary
-                  description: Captura fotográfica del vehículo (.jpg o .png)
+                  description: Captura fotográfica del vehículo (.jpg, .png o .webp, máximo 5 MB)
       responses:
         '200':
           description: Resultado del reconocimiento de placa

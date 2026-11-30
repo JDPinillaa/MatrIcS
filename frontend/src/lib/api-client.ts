@@ -133,7 +133,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   const init: RequestInit = { method, headers: requestHeaders, signal: scope.signal }
 
-  if (body !== undefined) {
+  if (body instanceof FormData) {
+    // Archivos (fotos/videos): el navegador arma el multipart y su boundary solo.
+    init.body = body
+  } else if (body !== undefined) {
     requestHeaders['Content-Type'] = 'application/json'
     init.body = JSON.stringify(body)
   }

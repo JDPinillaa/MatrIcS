@@ -1,18 +1,17 @@
 import io
+import logging
+import os
 import re
+from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image
 
 PLATE_PATTERN = re.compile(r"([A-Z]{3}[0-9]{2}[0-9A-Z]?)")
-ALLOWED_TYPES = {"image/jpeg", "image/jpg", "image/png"}
+ALLOWED_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
 
-app = FastAPI(
-    title="MatrIcS LPR/OCR Service",
-    version="1.0.0",
-    description="Microservicio opcional de extracción de placas colombianas (HU-09).",
-)
+logger = logging.getLogger("matrics-lpr")
 
 _reader = None
 
@@ -20,10 +19,31 @@ _reader = None
 def _get_reader():
     global _reader
     if _reader is None:
-        import easyocr  # Lazy import para arrancar rápido y permitir Plan B sin GPU
+        import easyocr  # Import diferido: permite arrancar sin GPU (Plan B)
 
         _reader = easyocr.Reader(["en"], gpu=False)
     return _reader
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Precarga EasyOCR al arrancar para que la primera foto no tarde tanto
+    # (si no, el backend se queda sin tiempo y cae al Plan B).
+    if os.getenv("OCR_PRELOAD", "true").strip().lower() != "false":
+        try:
+            _get_reader()
+            logger.info("EasyOCR precargado y listo.")
+        except Exception as exc:  # El servicio sigue vivo; cargará en la 1.ª petición
+            logger.warning("No se pudo precargar EasyOCR: %s", exc)
+    yield
+
+
+app = FastAPI(
+    title="MatrIcS LPR/OCR Service",
+    version="1.0.0",
+    description="Microservicio opcional de extracción de placas colombianas (HU-09).",
+    lifespan=lifespan,
+)
 
 
 def extract_plate_from_detections(
@@ -60,7 +80,7 @@ async def recognize_plate(imagen: UploadFile = File(...)):
     if imagen.content_type not in ALLOWED_TYPES:
         raise HTTPException(
             status_code=400,
-            detail="Formato no soportado. Envíe una imagen .jpg o .png.",
+            detail="Formato no soportado. Envíe una imagen .jpg, .png o .webp.",
         )
 
     raw_bytes = await imagen.read()

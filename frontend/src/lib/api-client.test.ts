@@ -63,6 +63,20 @@ describe('apiClient', () => {
     expect(headers.Authorization).toBe('Bearer token-123')
   })
 
+  it('sends FormData as multipart without forcing a JSON content type', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ placa: 'ABC123' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const form = new FormData()
+    form.append('imagen', new Blob(['x'], { type: 'image/jpeg' }), 'captura.jpg')
+    await apiClient.post('/lpr/reconocer', form)
+
+    const init = fetchMock.mock.calls[0]?.[1]
+    const headers = init?.headers as Record<string, string>
+    expect(init?.body).toBe(form)
+    expect(headers['Content-Type']).toBeUndefined()
+  })
+
   it('omits the token for public endpoints', async () => {
     setSession({ accessToken: 'token-123', user: USER })
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({}))
