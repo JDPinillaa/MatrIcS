@@ -21,7 +21,7 @@
 | `[Logo]` | **Swagger UI Express** | Documentación interactiva OpenAPI 3.0.3 servida en `/api/docs`. | `5.0.1` | https://swagger.io/tools/swagger-ui/ |
 | `[Logo]` | **Jest + Supertest** | Framework de pruebas unitarias e integración HTTP del backend. | `29.7.0` / `7.0.0` | https://jestjs.io/ |
 | `[Logo]` | **Vitest + Oxlint** | Ejecutor de pruebas unitarias y linter rápido del frontend. | `5.1.0` / `1.90.0` | https://vitest.dev/ |
-| `[Logo]` | **Python + FastAPI (Opcional HU-09)** | Microservicio opcional de reconocimiento de placas con EasyOCR. | Python `3.11` / FastAPI `0.115.6` | https://www.python.org/downloads/ |
+| `[Logo]` | **Python + FastAPI + FastALPR (Opcional HU-09)** | Microservicio opcional de reconocimiento de placas con `YOLOv9` + `fast-plate-ocr` (ONNX Runtime). | Python `3.11` / FastAPI `0.115.6` / FastALPR `0.4.0` | https://www.python.org/downloads/ |
 | `[Logo]` | **Git** | Control de versiones distribuido bajo flujo GitFlow. | ≥ `2.40` | https://git-scm.com/downloads |
 | `[Logo]` | **Visual Studio Code** | Editor de código recomendado para desarrollo y depuración. | Última estable | https://code.visualstudio.com/ |
 
@@ -52,6 +52,16 @@ El repositorio **no versiona contraseñas reales**; solo incluye archivos `.env.
 
    SEED_ADMIN_PASSWORD=cambiar_clave_admin
    SEED_OPERADOR_PASSWORD=cambiar_clave_operador
+
+   BACKEND_PORT=3000
+   JWT_SECRET=cambiar_por_una_clave_larga_y_aleatoria_de_minimo_32_caracteres
+   JWT_EXPIRES_IN=28800
+
+   LPR_MODE=simulator
+   OCR_PORT=8000
+   OCR_SERVICE_URL=http://lpr-service:8000
+   FRONTEND_PORT=5173
+   VITE_API_BASE_URL=http://localhost:3000
    ```
 2. **Backend (`backend/.env`):**
    ```bash
@@ -91,11 +101,18 @@ El repositorio **no versiona contraseñas reales**; solo incluye archivos `.env.
 
 ## 3. Despliegue y Verificación de la Base de Datos
 
-### Opción A — Con Docker Compose (Recomendada)
+### Opción A — Con Docker Compose (Recomendada — Levanta el MVP Completo)
 Desde la raíz del repositorio:
 ```bash
-docker compose up -d
+# Levanta PostgreSQL 16 + Backend NestJS + Frontend React/Nginx (Plan B simulador):
+docker compose up -d --build
 docker compose ps
+
+# Opcional: incluir también el microservicio FastALPR (definir LPR_MODE=ocr en .env):
+docker compose --profile ocr up -d --build
+
+# Si solo deseas levantar PostgreSQL 16 para desarrollo local:
+docker compose up -d db
 ```
 Al arrancar por primera vez sobre un volumen limpio, PostgreSQL ejecuta automáticamente en orden:
 1. `database/init/01-schema.sql`: crea la función `fn_dia_operativo`, las 10 tablas (`roles`, `usuarios`, `sedes`, `tipos_vehiculo`, `franjas_horarias`, `tarifas`, `cupos`, `eventos_acceso`, `cobros`, `pagos`), restricciones (`pk_`, `fk_`, `uq_`, `ck_`) e índices.
