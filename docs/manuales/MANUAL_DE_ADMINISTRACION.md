@@ -50,6 +50,21 @@ Desde la pestaña **Administración de tarifas y cupos** (solo visible para cuen
 
 ## 3. Mantenimiento del sistema (Soporte técnico)
 
+### ¿Dónde se escriben los comandos de esta sección?
+En esta sección aparecen dos tipos de instrucciones: **comandos de consola** (respaldos, restauración y logs) y **consultas SQL** (auditoría y gestión de usuarios).
+
+- **Para ejecutar comandos de consola (`docker ...`):**
+  1. Abra la carpeta **`EJECUTABLE`** del proyecto en el Explorador de Windows.
+  2. Haga clic en la barra superior de direcciones de la carpeta, escriba **`powershell`** y presione **Enter** *(se abrirá la consola ya ubicada dentro del proyecto)*.
+  3. Pegue el comando correspondiente y presione **Enter**.
+- **Para ejecutar consultas SQL (`SELECT`, `INSERT`, `UPDATE`):**
+  1. En esa misma ventana de **PowerShell**, abra la consola de PostgreSQL ejecutando:
+     ```bash
+     docker exec -it parqueadero-db psql -U parqueadero_user -d parqueadero
+     ```
+  2. Cuando aparezca el indicador **`parqueadero=#`**, pegue la consulta SQL (terminada en `;`) y presione **Enter**. Para salir de la base de datos escriba `\q` y presione **Enter**.
+  3. *(Alternativa visual)* También puede abrir **pgAdmin** o **DBeaver**, conectarse a `localhost:5432` (base `parqueadero`) y ejecutar las mismas consultas en la pestaña *Query Tool*.
+
 ### 3.1. Cómo hacer una copia de seguridad (Backup) de los datos
 Se recomienda realizar un respaldo diario o semanal de la base de datos PostgreSQL para evitar pérdida de información contable o histórica:
 
