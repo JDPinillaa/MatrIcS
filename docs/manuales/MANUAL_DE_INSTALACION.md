@@ -1,7 +1,7 @@
 # Manual de Instalación — MatrIcS
 
 **Versión del aplicativo:** `1.0.1`  
-**Dirigido a:** Personas encargadas de poner en marcha el sistema (sin experiencia técnica previa) y personal de soporte o ingeniería que desee replicar el entorno completo.  
+**Dirigido a:** Personal encargado de poner en marcha el sistema, soporte técnico y equipo de ingeniería.  
 **Sistemas operativos compatibles:** Windows 10/11 (64 bits), macOS y Linux.
 
 ---

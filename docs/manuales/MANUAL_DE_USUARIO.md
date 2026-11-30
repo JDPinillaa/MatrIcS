@@ -1,7 +1,6 @@
 # Manual de Usuario — MatrIcS
 
-**Dirigido a:** Operadores de entrada/salida, cajeros y administradores del parqueadero.  
-**No se requieren conocimientos de programación ni de ingeniería.** Siguiendo estos pasos sencillos podrá usar el sistema desde el primer día.
+**Dirigido a:** Operadores de entrada/salida, cajeros y administradores del parqueadero.
 
 ---
 
