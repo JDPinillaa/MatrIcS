@@ -14,8 +14,16 @@ const USER: UsuarioPerfil = {
   activo: true,
 }
 
-function authenticate(): void {
-  setSession({ accessToken: 'token-123', user: USER })
+const ADMIN_USER: UsuarioPerfil = {
+  id: 1,
+  nombreCompleto: 'Administrador del Sistema',
+  email: 'admin@parqueadero.local',
+  rol: 'ADMINISTRADOR',
+  activo: true,
+}
+
+function authenticate(user: UsuarioPerfil = USER): void {
+  setSession({ accessToken: 'token-123', user })
 }
 
 /**
@@ -78,7 +86,8 @@ describe('App shell sin sesión', () => {
     expect(passwordInput).toHaveAttribute('type', 'password')
   })
 
-  it('permite entrar con las credenciales de demostración cuando el backend está caído', async () => {    const user = userEvent.setup()
+  it('permite entrar con las credenciales de demostración cuando el backend está caído', async () => {
+    const user = userEvent.setup()
     window.history.pushState({}, '', '/login')
     render(<App />)
 
@@ -87,7 +96,7 @@ describe('App shell sin sesión', () => {
     await user.click(screen.getByRole('button', { name: /ingresar/i }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /carril de entrada\/salida/i }),
+      await screen.findByRole('heading', { level: 1, name: /administración de tarifas y cupos/i }),
     ).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: /menú principal/i })).toBeInTheDocument()
   })
@@ -126,15 +135,15 @@ describe('App shell con sesión', () => {
     expect(screen.getByRole('navigation', { name: /menú principal/i })).toBeInTheDocument()
   })
 
-  it('navega por todas las rutas base del DoD', async () => {
-    const routes: Array<{ path: string; heading: RegExp }> = [
+  it('navega por todas las rutas autorizadas según el rol (OPERADOR y ADMINISTRADOR)', async () => {
+    const operatorRoutes: Array<{ path: string; heading: RegExp }> = [
       { path: '/carril', heading: /carril de entrada\/salida/i },
       { path: '/caja', heading: /caja de pagos/i },
-      { path: '/administracion', heading: /administración de tarifas y cupos/i },
       { path: '/consultas', heading: /^consultas$/i },
     ]
 
-    for (const route of routes) {
+    for (const route of operatorRoutes) {
+      authenticate(USER)
       window.history.pushState({}, '', route.path)
       render(<App />)
 
@@ -142,6 +151,46 @@ describe('App shell con sesión', () => {
       expect(screen.getByRole('navigation', { name: /menú principal/i })).toBeInTheDocument()
       cleanup()
     }
+
+    const adminRoutes: Array<{ path: string; heading: RegExp }> = [
+      { path: '/administracion', heading: /administración de tarifas y cupos/i },
+      { path: '/consultas', heading: /^consultas$/i },
+    ]
+
+    for (const route of adminRoutes) {
+      authenticate(ADMIN_USER)
+      window.history.pushState({}, '', route.path)
+      render(<App />)
+
+      expect(await screen.findByRole('heading', { level: 1, name: route.heading })).toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: /menú principal/i })).toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it('bloquea con 403 al OPERADOR si intenta acceder a /administracion y oculta la opción del menú', async () => {
+    authenticate(USER)
+    window.history.pushState({}, '', '/administracion')
+    render(<App />)
+
+    expect(await screen.findByText(/acceso denegado · 403/i)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /administración de tarifas y cupos/i })).not.toBeInTheDocument()
+  })
+
+  it('redirige la raíz al módulo de Administración para ADMINISTRADOR y bloquea /carril con 403', async () => {
+    authenticate(ADMIN_USER)
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /administración de tarifas y cupos/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /carril de entrada\/salida/i })).not.toBeInTheDocument()
+    cleanup()
+
+    window.history.pushState({}, '', '/carril')
+    render(<App />)
+    expect(await screen.findByText(/acceso denegado · 403/i)).toBeInTheDocument()
   })
 
   it('renderiza la galería de la barrera en su ruta interna', async () => {

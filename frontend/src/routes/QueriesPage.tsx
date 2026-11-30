@@ -10,104 +10,20 @@ import type {
   CobroSummaryDto,
   EventoAccesoDto,
 } from '../api/types'
+import { isApiError } from '../lib/api-error'
 import { cx } from '../lib/cx'
 
 type QueryTab = 'accesos' | 'cobros'
 type CaptureOriginFilter = 'TODOS' | 'AUTOMATICA' | 'LECTURA_MANUAL'
 
-const FALLBACK_EVENTS: readonly EventoAccesoDto[] = [
-  {
-    id: 1,
-    sedeId: 1,
-    tipoVehiculo: 'CARRO',
-    usuarioId: null,
-    placa: 'ABC123',
-    tipoEvento: 'ENTRADA',
-    confianzaLectura: 98,
-    lecturaManual: false,
-    fechaHora: '2026-11-20T13:12:00.000Z',
-    resultadoBarrera: 'ABIERTA',
-    motivo: 'Cupo disponible y lectura automática válida',
-  },
-  {
-    id: 2,
-    sedeId: 1,
-    tipoVehiculo: 'MOTO',
-    usuarioId: 2,
-    placa: 'XYZ78A',
-    tipoEvento: 'ENTRADA',
-    confianzaLectura: 62,
-    lecturaManual: true,
-    fechaHora: '2026-11-20T13:40:00.000Z',
-    resultadoBarrera: 'ABIERTA',
-    motivo: 'Placa corregida por el operador (LECTURA_MANUAL)',
-  },
-  {
-    id: 3,
-    sedeId: 1,
-    tipoVehiculo: 'CARRO',
-    usuarioId: null,
-    placa: 'JKL456',
-    tipoEvento: 'SALIDA',
-    confianzaLectura: 95,
-    lecturaManual: false,
-    fechaHora: '2026-11-20T14:05:00.000Z',
-    resultadoBarrera: 'ABIERTA',
-    motivo: 'Pago registrado',
-  },
-  {
-    id: 4,
-    sedeId: 1,
-    tipoVehiculo: 'MOTO',
-    usuarioId: null,
-    placa: 'RTY65H',
-    tipoEvento: 'ENTRADA',
-    confianzaLectura: 99,
-    lecturaManual: false,
-    fechaHora: '2026-11-20T16:20:00.000Z',
-    resultadoBarrera: 'LLENO',
-    motivo: 'Sin cupos disponibles para motos',
-  },
-]
-
-const FALLBACK_CHARGES: readonly CobroSummaryDto[] = [
-  {
-    id: 51,
-    sedeId: 1,
-    placa: 'ABC123',
-    tipoVehiculo: 'CARRO',
-    fechaDiaOperativo: '2026-11-21',
-    franjaAplicada: 'DIURNA',
-    valorAplicado: 4000,
-    estado: 'PENDIENTE',
-    generadoEn: '2026-11-21T13:12:00.000Z',
-    pagadoEn: null,
-  },
-  {
-    id: 52,
-    sedeId: 1,
-    placa: 'KLM482',
-    tipoVehiculo: 'CARRO',
-    fechaDiaOperativo: '2026-11-20',
-    franjaAplicada: 'DIURNA',
-    valorAplicado: 4000,
-    estado: 'PAGADO',
-    generadoEn: '2026-11-20T14:00:00.000Z',
-    pagadoEn: '2026-11-20T19:26:00.000Z',
-  },
-  {
-    id: 53,
-    sedeId: 1,
-    placa: 'UVW82D',
-    tipoVehiculo: 'MOTO',
-    fechaDiaOperativo: '2026-11-20',
-    franjaAplicada: 'DIURNA',
-    valorAplicado: 0,
-    estado: 'EXENTO',
-    generadoEn: '2026-11-20T18:54:00.000Z',
-    pagadoEn: null,
-  },
-]
+const BOGOTA_SHORT_DATE_TIME = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
 
 function formatShortDateTime(isoString: string | null): string {
   if (!isoString) {
@@ -117,11 +33,10 @@ function formatShortDateTime(isoString: string | null): string {
   if (Number.isNaN(date.getTime())) {
     return isoString
   }
-  const day = String(date.getUTCDate()).padStart(2, '0')
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const hours = String(date.getUTCHours()).padStart(2, '0')
-  const minutes = String(date.getUTCMinutes()).padStart(2, '0')
-  return `${day}/${month} ${hours}:${minutes}`
+  const parts = BOGOTA_SHORT_DATE_TIME.formatToParts(date)
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '00'
+  return `${get('day')}/${get('month')} ${get('hour')}:${get('minute')}`
 }
 
 function formatCopCurrency(amount: number): string {
@@ -147,6 +62,7 @@ export function QueriesPage() {
   const [events, setEvents] = useState<EventoAccesoDto[]>([])
   const [charges, setCharges] = useState<CobroSummaryDto[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const fetchEvents = useCallback(
     async (
@@ -159,6 +75,7 @@ export function QueriesPage() {
       signal?: AbortSignal,
     ) => {
       setIsLoading(true)
+      setLoadError(null)
       const normalizedPlate = filters.placa.trim().toUpperCase()
       const lecturaManual =
         filters.origen === 'TODOS'
@@ -176,36 +93,23 @@ export function QueriesPage() {
           },
           signal,
         )
-        setEvents(data)
-      } catch {
-        // Fallback local si el backend está apagado.
-        const filtered = FALLBACK_EVENTS.filter((item) => {
-          if (
-            normalizedPlate &&
-            !item.placa.toUpperCase().includes(normalizedPlate)
-          ) {
-            return false
-          }
-          if (filters.fecha && !item.fechaHora.startsWith(filters.fecha)) {
-            return false
-          }
-          if (
-            filters.tipoEvento !== 'TODOS' &&
-            item.tipoEvento !== filters.tipoEvento
-          ) {
-            return false
-          }
-          if (
-            typeof lecturaManual === 'boolean' &&
-            item.lecturaManual !== lecturaManual
-          ) {
-            return false
-          }
-          return true
-        })
-        setEvents(filtered)
+        if (!signal?.aborted) {
+          setEvents(data)
+        }
+      } catch (cause) {
+        if (signal?.aborted || (isApiError(cause) && cause.kind === 'aborted')) {
+          return
+        }
+        setEvents([])
+        setLoadError(
+          isApiError(cause)
+            ? cause.userMessage
+            : 'No se pudo consultar el historial de eventos de acceso.',
+        )
       } finally {
-        setIsLoading(false)
+        if (!signal?.aborted) {
+          setIsLoading(false)
+        }
       }
     },
     [],
@@ -221,6 +125,7 @@ export function QueriesPage() {
       signal?: AbortSignal,
     ) => {
       setIsLoading(true)
+      setLoadError(null)
       const normalizedPlate = filters.placa.trim().toUpperCase()
 
       try {
@@ -232,30 +137,23 @@ export function QueriesPage() {
           },
           signal,
         )
-        setCharges(data)
-      } catch {
-        // Fallback local si el backend está apagado.
-        const filtered = FALLBACK_CHARGES.filter((item) => {
-          if (
-            normalizedPlate &&
-            !item.placa.toUpperCase().includes(normalizedPlate)
-          ) {
-            return false
-          }
-          if (
-            filters.fechaDiaOperativo &&
-            item.fechaDiaOperativo !== filters.fechaDiaOperativo
-          ) {
-            return false
-          }
-          if (filters.estado !== 'TODOS' && item.estado !== filters.estado) {
-            return false
-          }
-          return true
-        })
-        setCharges(filtered)
+        if (!signal?.aborted) {
+          setCharges(data)
+        }
+      } catch (cause) {
+        if (signal?.aborted || (isApiError(cause) && cause.kind === 'aborted')) {
+          return
+        }
+        setCharges([])
+        setLoadError(
+          isApiError(cause)
+            ? cause.userMessage
+            : 'No se pudo consultar el historial de cobros generados.',
+        )
       } finally {
-        setIsLoading(false)
+        if (!signal?.aborted) {
+          setIsLoading(false)
+        }
       }
     },
     [],
@@ -554,6 +452,37 @@ export function QueriesPage() {
             {totalCount} {totalCount === 1 ? 'registro' : 'registros'}
           </span>
         </div>
+
+        {loadError ? (
+          <div
+            role="alert"
+            className="mx-6 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-control border border-feedback-error-line bg-feedback-error-soft px-4 py-3 text-sm text-feedback-error"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (activeTab === 'accesos') {
+                  void fetchEvents({
+                    placa: eventPlate,
+                    fecha: eventDate,
+                    tipoEvento: eventType,
+                    origen: eventOrigin,
+                  })
+                } else {
+                  void fetchCharges({
+                    placa: chargePlate,
+                    fechaDiaOperativo: chargeDate,
+                    estado: chargeStatus,
+                  })
+                }
+              }}
+              className="rounded-control border border-feedback-error-line bg-surface px-3 py-1.5 text-xs font-semibold text-feedback-error hover:bg-surface-muted"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : null}
 
         <div className="overflow-x-auto">
           {activeTab === 'accesos' ? (

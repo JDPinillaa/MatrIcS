@@ -152,4 +152,41 @@ describe('QueriesPage — HU-08 Consultas de Eventos de Acceso y Cobros Generado
     ).toBeInTheDocument()
     expect(screen.getByText('0 registros')).toBeInTheDocument()
   })
+
+  it('muestra horas en zona horaria America/Bogota y un error controlado (sin datos ficticios) si el backend falla', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            {
+              id: 201,
+              sedeId: 1,
+              tipoVehiculo: 'CARRO',
+              usuarioId: null,
+              placa: 'BOG123',
+              tipoEvento: 'ENTRADA',
+              confianzaLectura: 99,
+              lecturaManual: false,
+              fechaHora: '2026-11-21T19:15:00.000Z', // 14:15 en Bogotá (UTC-5)
+              resultadoBarrera: 'ABIERTA',
+              motivo: 'Ingreso registrado',
+            },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderQueriesPage()
+
+    expect(await screen.findByText('BOG123')).toBeInTheDocument()
+    expect(screen.getByText('21/11 14:15')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: /cobros/i }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('KLM482')).not.toBeInTheDocument()
+  })
 })

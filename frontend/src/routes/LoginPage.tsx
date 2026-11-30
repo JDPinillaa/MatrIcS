@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { login } from '../api/auth-api'
+import type { UserRole } from '../api/types'
 import {
   DEMO_ACCESS_ENABLED,
   createDemoSession,
@@ -13,7 +14,7 @@ import { useToast } from '../components/feedback/toast-context'
 import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/TextField'
 import { isApiError } from '../lib/api-error'
-import { ROUTES } from '../navigation/routes'
+import { canRoleAccessPath, defaultRouteForRole } from '../navigation/routes'
 
 export function LoginPage() {
   const session = useSession()
@@ -27,11 +28,11 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const redirectTarget = resolveRedirectTarget(location.state)
+  const requestedPath = extractRequestedPath(location.state)
   const sessionExpired = getLogoutReason() === 'expired'
 
   if (session) {
-    return <Navigate to={redirectTarget} replace />
+    return <Navigate to={resolveRedirectForRole(session.user.rol, requestedPath)} replace />
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -41,13 +42,14 @@ export function LoginPage() {
 
     try {
       if (DEMO_ACCESS_ENABLED && isDemoCredentials(email, password)) {
-        setSession(createDemoSession())
+        const demoSession = createDemoSession()
+        setSession(demoSession)
         notify({
           title: 'Acceso de demostración',
           description: 'Sesión local, sin backend. Solo disponible en desarrollo.',
           variant: 'info',
         })
-        navigate(redirectTarget, { replace: true })
+        navigate(resolveRedirectForRole(demoSession.user.rol, requestedPath), { replace: true })
         return
       }
 
@@ -58,7 +60,7 @@ export function LoginPage() {
         description: `Bienvenido, ${response.usuario.nombreCompleto}.`,
         variant: 'success',
       })
-      navigate(redirectTarget, { replace: true })
+      navigate(resolveRedirectForRole(response.usuario.rol, requestedPath), { replace: true })
     } catch (cause) {
       const message = isApiError(cause) ? cause.userMessage : 'Credenciales inválidas'
       setError(message)
@@ -197,12 +199,19 @@ export function LoginPage() {
  * Only same-origin absolute paths are accepted, so router state coming from a
  * link cannot turn the post-login redirect into an open redirect.
  */
-function resolveRedirectTarget(state: unknown): string {
+function extractRequestedPath(state: unknown): string | null {
   if (state && typeof state === 'object' && 'from' in state) {
     const from = (state as { from?: unknown }).from
     if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) {
       return from
     }
   }
-  return ROUTES.lane
+  return null
+}
+
+function resolveRedirectForRole(role: UserRole, requestedPath: string | null): string {
+  if (requestedPath && canRoleAccessPath(role, requestedPath)) {
+    return requestedPath
+  }
+  return defaultRouteForRole(role)
 }

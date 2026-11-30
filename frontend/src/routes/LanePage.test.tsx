@@ -6,6 +6,23 @@ import { ToastProvider } from '../components/feedback/ToastProvider'
 import { AdministrationPage } from './AdministrationPage'
 import { LanePage } from './LanePage'
 
+const SEDE_CUPOS = {
+  sedeId: 1,
+  nombreSede: 'Sede Principal',
+  umbralConfianza: 80,
+  cupos: [
+    { tipoVehiculo: 'CARRO', capacidadMaxima: 50, ocupados: 10, disponibles: 40 },
+    { tipoVehiculo: 'MOTO', capacidadMaxima: 30, ocupados: 5, disponibles: 25 },
+  ],
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
 function renderLanePage() {
   return render(
     <MemoryRouter>
@@ -36,63 +53,58 @@ describe('LanePage — HU-04 Validación manual por umbral de confianza', () => 
   })
 
   it('Caso de Éxito HU-04: pausa MNP789 con 60% (<80%), pide confirmación manual, aprueba, abre barrera y registra LECTURA_MANUAL', async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            id: 1,
-            nombre: 'Sede Principal',
-            umbralConfianza: 80,
-            activa: true,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input)
+      if (url.includes('/sedes/1/cupos')) {
+        return jsonResponse(SEDE_CUPOS)
+      }
+      if (url.includes('/eventos')) {
+        return jsonResponse([])
+      }
+      if (url.includes('/accesos/ingreso')) {
+        return jsonResponse(
+          {
             requiereValidacionManual: true,
             resultadoBarrera: 'CERRADA',
             motivo:
               'Confianza de lectura (60%) inferior al umbral configurado (80%). Requiere validación manual del operador.',
             evento: null,
             cobro: null,
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            descartado: false,
+          },
+          201,
+        )
+      }
+      if (url.includes('/accesos/validacion-manual')) {
+        return jsonResponse({
+          descartado: false,
+          resultadoBarrera: 'ABIERTA',
+          motivo:
+            'Barrera Abierta: Ingreso confirmado manualmente por el operador (LECTURA_MANUAL)',
+          evento: {
+            id: 301,
+            sedeId: 1,
+            tipoVehiculo: 'CARRO',
+            usuarioId: 2,
+            placa: 'MNP789',
+            tipoEvento: 'ENTRADA',
+            confianzaLectura: 60,
+            lecturaManual: true,
+            fechaHora: '2026-11-21T14:35:00.000Z',
             resultadoBarrera: 'ABIERTA',
             motivo:
               'Barrera Abierta: Ingreso confirmado manualmente por el operador (LECTURA_MANUAL)',
-            evento: {
-              id: 301,
-              sedeId: 1,
-              tipoVehiculo: 'CARRO',
-              usuarioId: 2,
-              placa: 'MNP789',
-              tipoEvento: 'ENTRADA',
-              confianzaLectura: 60,
-              lecturaManual: true,
-              fechaHora: '2026-11-21T14:35:00.000Z',
-              resultadoBarrera: 'ABIERTA',
-              motivo:
-                'Barrera Abierta: Ingreso confirmado manualmente por el operador (LECTURA_MANUAL)',
-            },
-            cobro: null,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
+          },
+          cobro: null,
+        })
+      }
+      throw new Error(`URL inesperada: ${url}`)
+    })
 
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     renderLanePage()
 
+    expect(await screen.findByText('10/50')).toBeInTheDocument()
     const plateInput = screen.getByLabelText(/placa detectada/i)
     const confidenceInput = screen.getByLabelText(/nivel de confianza/i)
 
@@ -118,32 +130,29 @@ describe('LanePage — HU-04 Validación manual por umbral de confianza', () => 
   })
 
   it('Caso de Error HU-04: muestra error de validación si el operador ingresa formato inválido (AB12) y no permite continuar', async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            id: 1,
-            nombre: 'Sede Principal',
-            umbralConfianza: 80,
-            activa: true,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input)
+      if (url.includes('/sedes/1/cupos')) {
+        return jsonResponse(SEDE_CUPOS)
+      }
+      if (url.includes('/eventos')) {
+        return jsonResponse([])
+      }
+      if (url.includes('/accesos/ingreso')) {
+        return jsonResponse(
+          {
             requiereValidacionManual: true,
             resultadoBarrera: 'CERRADA',
             motivo:
               'Confianza de lectura (60%) inferior al umbral configurado (80%). Requiere validación manual del operador.',
             evento: null,
             cobro: null,
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
+          },
+          201,
+        )
+      }
+      throw new Error(`URL inesperada: ${url}`)
+    })
 
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
@@ -170,45 +179,39 @@ describe('LanePage — HU-04 Validación manual por umbral de confianza', () => 
   })
 
   it('permite descartar la lectura dudosa por falso positivo manteniendo la barrera cerrada', async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            id: 1,
-            nombre: 'Sede Principal',
-            umbralConfianza: 80,
-            activa: true,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input)
+      if (url.includes('/sedes/1/cupos')) {
+        return jsonResponse(SEDE_CUPOS)
+      }
+      if (url.includes('/eventos')) {
+        return jsonResponse([])
+      }
+      if (url.includes('/accesos/ingreso')) {
+        return jsonResponse(
+          {
             requiereValidacionManual: true,
             resultadoBarrera: 'CERRADA',
             motivo:
               'Confianza de lectura (55%) inferior al umbral configurado (80%). Requiere validación manual del operador.',
             evento: null,
             cobro: null,
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            descartado: true,
-            resultadoBarrera: 'CERRADA',
-            motivo:
-              'Barrera Cerrada: Lectura descartada manualmente por el operador (LECTURA_MANUAL)',
-            evento: null,
-            cobro: null,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
+          },
+          201,
+        )
+      }
+      if (url.includes('/accesos/validacion-manual')) {
+        return jsonResponse({
+          descartado: true,
+          resultadoBarrera: 'CERRADA',
+          motivo:
+            'Barrera Cerrada: Lectura descartada manualmente por el operador (LECTURA_MANUAL)',
+          evento: null,
+          cobro: null,
+        })
+      }
+      throw new Error(`URL inesperada: ${url}`)
+    })
 
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
