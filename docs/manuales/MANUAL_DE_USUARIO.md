@@ -10,7 +10,7 @@
 2. En la pantalla **Iniciar sesión**, digita tu **Correo electrónico** y **Contraseña** asignados según tu rol (`OPERADOR` o `ADMINISTRADOR`).
 3. Haz clic en **Ingresar**. Si tus credenciales son válidas, el sistema te redirige automáticamente al panel correspondiente a tu rol (**Carril de entrada/salida** para `OPERADOR`; **Administración de tarifas y cupos** para `ADMINISTRADOR`) y muestra en la barra de navegación superior únicamente los módulos autorizados para tu perfil.
 
-`captura de pantalla: Pantalla de Inicio de Sesión`
+![Pantalla de inicio de sesión de MatrIcS](capturas/01-login.png)
 
 ---
 
@@ -29,7 +29,7 @@
    - **LLENO (alerta):** no quedan cupos disponibles para ese tipo de vehículo. La barrera permanece cerrada y no se registra el ingreso.
    - **CERRADA (rojo):** la lectura requiere validación manual, la placa ya registra un ingreso activo (anti-passback) o fue rechazada.
 
-`captura de pantalla real Carril de Entrada con Barrera ABIERTA y estado LLENO`
+![Carril de entrada con lectura OCR FastALPR (JNU540, 99.76%), cupos en vivo y barrera ABIERTA](capturas/02-carril-ocr-abierta.png)
 
 ### 2.2. Validación y Digitación Manual por Baja Confianza
 1. Si la lectura llega con una confianza **inferior al umbral configurado** (por defecto `80%`), la barrera permanece **CERRADA** y se habilita el panel de validación manual.
@@ -37,7 +37,7 @@
    - **Confirmar placa:** valida el formato, anti-passback/ingreso activo y cupo o pago, abre la barrera si corresponde y guarda el evento marcado como **`LECTURA_MANUAL`** con tu usuario autenticado.
    - **Descartar lectura:** cancela la operación si se trató de un falso positivo.
 
-`captura de pantalla real: Flujo de Validación Manual de Placa`
+![Flujo de validación manual de placa con confianza inferior al umbral configurado (60% < 80%)](capturas/03-carril-validacion-manual.png)
 
 ### 2.3. Caja de Pagos (Efectivo, Datáfono, QR Bre-B y Pase Diario)
 1. En la barra de navegación superior, abre **Caja de pagos**.
@@ -46,7 +46,9 @@
 4. El cobro pasa a estado **PAGADO** y queda habilitado un **pase vigente hasta las `05:59:59`** del día operativo: el vehículo puede salir y volver a entrar en la misma sede sin generar un cobro nuevo.
 5. Si presionas el botón de pago dos veces por error, el sistema es **idempotente**: no duplica el registro ni cobra dos veces.
 
-`captura de pantalla real: Módulo de Caja de Pagos`
+![Módulo de Caja de Pagos con cálculo automático de cambio en efectivo](capturas/05-caja-cobro-pendiente.png)
+
+![Comprobante de pago registrado en Caja con pase diario vigente hasta las 05:59:59](capturas/06-caja-comprobante-pago.png)
 
 ### 2.4. Carril de Salida (Verificación de Ingreso Activo, Cobro y Apertura)
 1. En el carril de salida, ingresa o captura con OCR la placa del vehículo que desea retirarse y haz clic en **Registrar salida**.
@@ -56,21 +58,25 @@
    - **Carro con cobro `PENDIENTE`:** la barrera permanece **CERRADA** (*"Barrera Cerrada: Cobro pendiente de pago"*), no registra salida y no libera cupo hasta que pague en caja.
    - **Vehículo sin ingreso activo:** la barrera permanece **CERRADA** informando que la placa no figura dentro de la sede.
 
-`captura de pantalla real: Carril de Salida — Barrera CERRADA por cobro pendiente y ABIERTA tras pago`
+![Carril de salida con barrera CERRADA por cobro pendiente de pago](capturas/04-carril-salida-pendiente.png)
+
+![Carril de salida con barrera ABIERTA al validar pase diario vigente](capturas/07-carril-salida-abierta.png)
 
 ### 2.5. Administración de Tarifas, Franjas y Cupos *(Solo Administrador)*
 1. Ingresa con rol **ADMINISTRADOR** y selecciona **Administración de tarifas y cupos**.
 2. Modifica las tarifas diurna y nocturna de carros, la tarifa de motos (`$0` para exención o valor positivo), los horarios de franja, el umbral de confianza o los cupos máximos.
 3. Haz clic en **Guardar**. El sistema impedirá guardar si la tarifa nocturna es mayor o igual que la diurna (para tarifas positivas) o si ingresas cupos negativos.
 
-`captura de pantalla real: Panel de Administración de Tarifas y Cupos`
+![Panel de Administración de tarifas, franjas horarias y cupos por sede](capturas/08-administracion-tarifas-cupos.png)
 
 ### 2.6. Consultas e Historial
 1. Selecciona **Consultas** en el menú principal.
 2. Alterna entre la pestaña **Eventos de acceso** y **Cobros generados**.
 3. Filtra por **placa** (búsqueda total o parcial), **fecha / día operativo** y **estado** (`PENDIENTE`, `PAGADO`, `EXENTO`) o **modo de captura** (`AUTOMATICA`, `LECTURA_MANUAL`).
 
-`captura de pantalla real: Pantalla de Consultas de Eventos y Cobros`
+![Pantalla de Consultas — Historial de eventos de acceso con hora local de Colombia](capturas/09-consultas-eventos.png)
+
+![Pantalla de Consultas — Historial de cobros generados por día operativo](capturas/09b-consultas-cobros.png)
 
 ---
 
