@@ -45,6 +45,13 @@ export type SedeConfigDto = {
   activa: boolean
 }
 
+export type SedeCapacitiesSummaryDto = {
+  sedeId: number
+  nombreSede: string
+  umbralConfianza: number
+  cupos: CapacitySettingDto[]
+}
+
 export type BandName = 'DIURNA' | 'NOCTURNA'
 
 export type TariffSettingDto = {
@@ -156,7 +163,6 @@ export type ValidacionManualRequest = {
   accion: ManualValidationAction
   placaCorregida?: string
   confianzaOriginal?: number
-  usuarioId?: number
 }
 
 export type ResultadoValidacionManualResponse = {

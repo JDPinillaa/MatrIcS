@@ -64,6 +64,19 @@ export function CashierPage() {
     setPlate('')
   }
 
+  const handleSelectPendingPlate = async (selectedPlate: string): Promise<void> => {
+    setPlate(selectedPlate)
+    const error = await cashier.search(selectedPlate)
+
+    if (error) {
+      notify({
+        title: 'No se pudo consultar el cobro',
+        description: error,
+        variant: 'error',
+      })
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -103,6 +116,9 @@ export function CashierPage() {
         totalPaid={shiftCharges.totalPaid}
         isLoading={shiftCharges.isLoading}
         error={shiftCharges.error}
+        onSelectPendingPlate={(selectedPlate) => {
+          void handleSelectPendingPlate(selectedPlate)
+        }}
       />
     </div>
   )

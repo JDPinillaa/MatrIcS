@@ -14,6 +14,7 @@ type ShiftChargesTableProps = {
   totalPaid: number
   isLoading: boolean
   error: string | null
+  onSelectPendingPlate?: (placa: string) => void
 }
 
 /**
@@ -25,6 +26,7 @@ export function ShiftChargesTable({
   totalPaid,
   isLoading,
   error,
+  onSelectPendingPlate,
 }: ShiftChargesTableProps) {
   return (
     <Card aria-label="Cobros del turno" className="overflow-hidden p-0">
@@ -81,11 +83,23 @@ export function ShiftChargesTable({
               </tr>
             </thead>
             <tbody>
-              {charges.map((charge) => (
-                <tr
-                  key={charge.id}
-                  className="border-b border-line last:border-0"
-                >
+              {charges.map((charge) => {
+                const selectable =
+                  charge.estado === 'PENDIENTE' && Boolean(onSelectPendingPlate)
+                return (
+                  <tr
+                    key={charge.id}
+                    onClick={
+                      selectable
+                        ? () => onSelectPendingPlate?.(charge.placa)
+                        : undefined
+                    }
+                    className={
+                      selectable
+                        ? 'cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-surface-muted'
+                        : 'border-b border-line last:border-0'
+                    }
+                  >
                   <td className="px-5 py-3.5 text-ink">
                     {formatTime(charge.pagadoEn ?? charge.generadoEn)}
                   </td>
@@ -111,7 +125,8 @@ export function ShiftChargesTable({
                     <ChargeStatusBadge estado={charge.estado} compact />
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

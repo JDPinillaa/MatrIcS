@@ -39,7 +39,7 @@ export function PaymentReceiptCard({
       className="flex min-h-[320px] flex-col"
     >
       <p className="text-xs font-semibold tracking-[0.6px] text-ink-muted uppercase">
-        Caja · Pago en efectivo
+        Caja · {paymentMethodLabel(receipt.metodo)}
       </p>
       <h2 className="mt-1 text-xl font-semibold text-ink">
         {receipt.idempotenteReutilizado

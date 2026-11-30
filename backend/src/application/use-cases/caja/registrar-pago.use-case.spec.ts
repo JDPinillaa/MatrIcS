@@ -299,13 +299,29 @@ describe('RegistrarPagoUseCase (HU-06: pago idempotente y pase diario)', () => {
     });
   });
 
-  it('rechaza pagar un cobro de un día operativo ya cerrado', async () => {
-    const { useCase } = buildUseCase([
+  it('permite liquidar en caja un cobro PENDIENTE de un día operativo anterior (pernocta) sin bloquear la salida', async () => {
+    const { useCase, caja } = buildUseCase([
       buildCobro({ fechaDiaOperativo: '2026-11-20' }),
     ]);
 
+    const result = await useCase.execute(buildCommand());
+
+    expect(result).toMatchObject({
+      cobroId: 55,
+      monto: 4000,
+      paseVigenteHasta: '2026-11-22T10:59:59.999Z',
+      idempotenteReutilizado: false,
+    });
+    expect(caja.cobros[0].estado).toBe('PAGADO');
+  });
+
+  it('rechaza un cobro con fecha de día operativo futura', async () => {
+    const { useCase } = buildUseCase([
+      buildCobro({ fechaDiaOperativo: '2026-11-25' }),
+    ]);
+
     await expect(useCase.execute(buildCommand())).rejects.toMatchObject({
-      code: 'CHARGE_OPERATIONAL_DAY_EXPIRED',
+      code: 'CHARGE_OPERATIONAL_DAY_INVALID',
     });
   });
 

@@ -20,7 +20,7 @@ Diseñado con **arquitectura en capas**, **5 principios SOLID**, **patrones de d
 | **Backend / API** | NestJS + TypeScript + Swagger UI (`openapi.yaml`) | NestJS `11.2`, Node `24` |
 | **Frontend** | React + Vite + Tailwind CSS + React Router | React `19.3`, Vite `8.3` |
 | **Base de Datos** | PostgreSQL + Docker Compose | PostgreSQL `16` |
-| **Motor LPR (Opcional)** | Python + FastAPI + EasyOCR (`lpr-service/`) | Python `3.11` |
+| **Motor LPR (Opcional)** | Python + FastAPI + FastALPR (`YOLOv9 + fast-plate-ocr` ONNX, `lpr-service/`) | Python `3.11` |
 | **Pruebas y Calidad** | Jest + Supertest (Backend), Vitest + Oxlint (Frontend), GitHub Actions | Jest `29.7`, Vitest `5.1` |
 
 ---
@@ -29,8 +29,8 @@ Diseñado con **arquitectura en capas**, **5 principios SOLID**, **patrones de d
 
 ```text
 MatrIcS/
-├── .env.example                    # Variables de PostgreSQL y usuarios semilla
-├── docker-compose.yml              # Contenedor PostgreSQL 16 + carga automática de SQL
+├── .env.example                    # Variables de PostgreSQL, JWT, LPR y puertos Docker
+├── docker-compose.yml              # Orquesta el MVP completo (db, backend, frontend + perfil opcional ocr)
 ├── database/
 │   └── init/
 │       ├── 01-schema.sql           # 10 tablas, constraints UNIQUE/CHECK e índices
@@ -45,9 +45,10 @@ MatrIcS/
 │       ├── infrastructure/         # Adaptadores PostgreSQL, LPR/OCR, Swagger UI, filtro global HTTP
 │       └── presentation/           # Controladores REST y DTOs validados
 ├── frontend/
+│   ├── Dockerfile                  # Build multi-stage React/Vite + Nginx SPA
 │   ├── .env.example                # VITE_API_BASE_URL y timeout
 │   └── src/                        # Vistas operativas, Barrera Simulada, cliente HTTP y store de sesión
-├── lpr-service/                    # Microservicio opcional Python FastAPI + EasyOCR (HU-09)
+├── lpr-service/                    # Microservicio opcional Python FastAPI + FastALPR (HU-09)
 └── docs/                           # MER (.drawio/.png), propuesta productiva y manuales
 ```
 
@@ -55,13 +56,23 @@ MatrIcS/
 
 ## 4. Arranque Rápido Local (Plan B Garantizado)
 
-### 4.1. Base de Datos (PostgreSQL 16 con Docker Compose)
+### 4.1. Ejecución Completa con Docker Compose (Recomendada — `EJECUTABLE`)
 
 ```bash
 cp .env.example .env
-# Edita .env con claves locales (nunca subir .env al repositorio)
-docker compose up -d
+# Edita .env con claves locales y JWT_SECRET >= 32 caracteres (nunca subir .env al repositorio)
+docker compose up -d --build
 ```
+
+- Con el comando anterior se levantan **PostgreSQL 16 (`:5432`)**, **Backend NestJS (`:3000`)** y **Frontend React/Nginx (`:5173`)** en modo simulador local (**Plan B**).
+- Si deseas incluir además el microservicio real de reconocimiento de placas **FastALPR** (`:8000`), define `LPR_MODE=ocr` en `.env` y ejecuta:
+  ```bash
+  docker compose --profile ocr up -d --build
+  ```
+- Para levantar **solo la base de datos** durante desarrollo local con `npm run start:dev` y `npm run dev`:
+  ```bash
+  docker compose up -d db
+  ```
 
 Al iniciar por primera vez, PostgreSQL ejecuta automáticamente `database/init/01-schema.sql` y `database/init/02-seed.sql`.
 
@@ -123,7 +134,8 @@ npm run build
 - **Clasificación colombiana:** `CARRO` (`AAA123`), `MOTO` (`AAA12A` y formato antiguo `AAA12`).
 - **Tarifas (`RN-01`, `RN-02`, `RN-07`):** moto configurable en `$0` (exenta); para tarifas positivas, `tarifa nocturna < tarifa diurna`; cada cobro guarda su tarifa histórica inmutable.
 - **Unicidad e idempotencia (`F-03`, `F-04`, `RN-03`):** restricción `UNIQUE(placa, sede_id, fecha_dia_operativo)` en `cobros` y llave única de idempotencia en `pagos` con pase vigente hasta `05:59:59`.
-- **Salida (`RN-06`):** la barrera simulada solo abre si el cobro del día está `PAGADO` o el vehículo está exento / sin cobro pendiente.
+- **Anti-passback y cupos (`F-07`):** impide registrar un segundo ingreso si la placa ya figura adentro y valida ingreso activo en toda salida (automática o manual); el carril muestra el aforo en vivo.
+- **Salida (`RN-06`):** la barrera simulada solo abre si el cobro del día (o de pernocta pendiente) está `PAGADO` o el vehículo está exento / sin cobro pendiente.
 
 ---
 

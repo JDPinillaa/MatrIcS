@@ -14,10 +14,10 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
 ]);
-const ALLOWED_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
+const ALLOWED_EXTENSIONS = /\.(jpe?g|jfif|png|webp)$/i;
 
 /**
- * Caso de uso HU-09: valida la imagen recibida (.jpg/.png/.webp) y delega la extracción
+ * Caso de uso HU-09: valida la imagen recibida (.jpg/.jfif/.png/.webp) y delega la extracción
  * de placa y nivel de confianza al adaptador IPlateOcrRecognizer configurado.
  */
 @Injectable()
@@ -30,7 +30,7 @@ export class RecognizePlateUseCase {
   async execute(image: OcrImageInput | undefined): Promise<OcrRecognitionResult> {
     if (!image || !image.buffer || image.size <= 0) {
       throw new BusinessValidationException(
-        'Debe adjuntar una imagen válida en el campo "imagen" (.jpg, .png o .webp).',
+        'Debe adjuntar una imagen válida en el campo "imagen" (.jpg, .jfif, .png o .webp).',
         'IMAGE_REQUIRED',
       );
     }
@@ -47,7 +47,7 @@ export class RecognizePlateUseCase {
 
     if (!mimeValid || !extValid) {
       throw new BusinessValidationException(
-        'Formato de imagen no soportado. Solo se permiten archivos .jpg, .png o .webp.',
+        'Formato de imagen no soportado. Solo se permiten archivos .jpg, .jfif, .png o .webp.',
         'INVALID_IMAGE_FORMAT',
       );
     }

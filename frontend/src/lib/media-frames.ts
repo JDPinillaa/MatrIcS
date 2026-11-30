@@ -10,7 +10,7 @@ export const JPEG_QUALITY = 0.85
 export const DEFAULT_VIDEO_FRAMES = 5
 
 export const ACCEPTED_MEDIA_TYPES =
-  'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime'
+  'image/jpeg,image/png,image/webp,.jfif,video/mp4,video/webm,video/quicktime'
 
 export type MediaKind = 'image' | 'video'
 
@@ -24,7 +24,7 @@ export function getMediaKind(file: File): MediaKind | null {
   if (/\.(mp4|webm|mov)$/i.test(file.name)) {
     return 'video'
   }
-  if (/\.(jpe?g|png|webp)$/i.test(file.name)) {
+  if (/\.(jpe?g|jfif|png|webp)$/i.test(file.name)) {
     return 'image'
   }
   return null

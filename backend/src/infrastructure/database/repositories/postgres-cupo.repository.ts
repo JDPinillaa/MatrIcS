@@ -23,6 +23,19 @@ export class PostgresCupoRepository implements ICupoRepository {
     private readonly db: IDatabaseConnection,
   ) {}
 
+  async findBySedeId(sedeId: number): Promise<CupoSnapshot[]> {
+    const rows = await this.db.query<CupoRow>(
+      `SELECT c.sede_id, tv.codigo AS tipo_vehiculo, c.capacidad_maxima, c.ocupados
+       FROM cupos c
+       INNER JOIN tipos_vehiculo tv ON tv.id = c.tipo_vehiculo_id
+       WHERE c.sede_id = $1
+       ORDER BY tv.codigo`,
+      [sedeId],
+    );
+
+    return rows.map((row) => this.mapRow(row));
+  }
+
   async findBySedeAndVehicleType(
     sedeId: number,
     tipoVehiculo: VehicleType,

@@ -12,7 +12,15 @@ vi.mock('../lib/media-frames', async (importOriginal) => {
   return { ...actual, prepareFramesForOcr: vi.fn() }
 })
 
-const SEDE = { id: 1, nombre: 'Sede Principal', umbralConfianza: 80, activa: true }
+const SEDE_CUPOS = {
+  sedeId: 1,
+  nombreSede: 'Sede Principal',
+  umbralConfianza: 80,
+  cupos: [
+    { tipoVehiculo: 'CARRO', capacidadMaxima: 50, ocupados: 2, disponibles: 48 },
+    { tipoVehiculo: 'MOTO', capacidadMaxima: 30, ocupados: 1, disponibles: 29 },
+  ],
+}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -29,8 +37,11 @@ function mockBackend(lprResponses: unknown[]) {
   const queue = [...lprResponses]
   const fetchMock = vi.fn<typeof fetch>(async (input) => {
     const url = String(input)
-    if (url.includes('/umbral-confianza')) {
-      return jsonResponse(SEDE)
+    if (url.includes('/sedes/1/cupos')) {
+      return jsonResponse(SEDE_CUPOS)
+    }
+    if (url.includes('/eventos')) {
+      return jsonResponse([])
     }
     if (url.includes('/lpr/reconocer')) {
       return jsonResponse(queue.shift())
@@ -97,7 +108,7 @@ describe('LanePage — HU-09 lectura de placa desde foto o video', () => {
     const [, init] = lprCalls(fetchMock)[0] ?? []
     expect(init?.method).toBe('POST')
     expect(init?.body).toBeInstanceOf(FormData)
-    const sent = (init?.body as FormData).get('imagen') as File
+    const sent = (init!.body as FormData).get('imagen') as File
     expect(sent).toBeInstanceOf(Blob)
     // Conserva el nombre original (el simulador Plan B lee la placa desde ahí).
     expect(sent.name).toBe('carro.jpg')
@@ -176,8 +187,11 @@ describe('LanePage — HU-09 lectura de placa desde foto o video', () => {
     vi.mocked(prepareFramesForOcr).mockResolvedValue([frame()])
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const url = String(input)
-      if (url.includes('/umbral-confianza')) {
-        return jsonResponse(SEDE)
+      if (url.includes('/sedes/1/cupos')) {
+        return jsonResponse(SEDE_CUPOS)
+      }
+      if (url.includes('/eventos')) {
+        return jsonResponse([])
       }
       return jsonResponse(
         { message: 'La imagen supera el tamaño máximo permitido de 5 MB.' },

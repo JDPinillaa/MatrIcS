@@ -55,7 +55,7 @@ Construir una plataforma modular, confiable y auditable de gestión vehicular po
 
 ### B.3. Alcance del MVP
 
-- **Incluido en el MVP:** `F-01` a `F-10`, pruebas unitarias y de integración (`Jest` y `Vitest`), Swagger UI interactivo (`/api/docs`), pipeline CI en GitHub Actions, adaptador opcional OCR con fallback Plan B (`HU-09`) e interfaz definida de facturación electrónica DIAN (`IElectronicInvoicingPort`).
+- **Incluido en el MVP:** `F-01` a `F-10`, pruebas unitarias y de integración (`Jest` y `Vitest`), Swagger UI interactivo (`/api/docs`), pipeline CI en GitHub Actions, alerta anti-passback (impide doble ingreso activo y salida sin ingreso), adaptador opcional OCR real con `FastALPR` (`YOLOv9 + fast-plate-ocr` ONNX) y fallback Plan B (`HU-09`), e interfaz definida de facturación electrónica DIAN (`IElectronicInvoicingPort`).
 - **Fuera del alcance ejecutable del MVP:** hardware físico de cámaras LPR/barreras reales, emisión tributaria productiva DIAN (solo interfaz), pasarela de pagos con dinero real y despliegue productivo multi-sede en vivo (cubierto en `docs/PROPUESTA_INFRAESTRUCTURA_PRODUCCION.md`).
 
 ### B.4. Restricciones
@@ -153,10 +153,10 @@ Construir una plataforma modular, confiable y auditable de gestión vehicular po
 
 ### C.2. Artefactos Gráficos (Elaboración Manual — Sin IA)
 
-- **Diagrama de Casos de Uso:** `[Insertar imagen manual exportada desde Draw.io]`
-- **Diagrama de Clases (SOLID + Patrones):** `[Insertar imagen manual mostrando Strategy, Chain of Responsibility, State, Adapter, Factory y Repository]`
-- **Diagrama Entidad-Relación (MER):** disponible en `docs/DiagramaSoftwareParqueadero.png` (fuente editable `docs/DiagramaSoftwareParqueadero.drawio`, elaborado por María Camila Méndez Ramírez).
-- **Mockups de Alta Fidelidad:** `[Insertar capturas de prototipos Figma / pantallas finales alineadas al manual de marca UAM]`
+- **Diagrama de Casos de Uso:** `docs/DiagramaCasosDeUso.png` *(revisar alineación final en Draw.io antes de exportar a PDF)*.
+- **Diagrama de Clases (SOLID + Patrones):** `docs/DiagramaClases.png` *(alineado a `Strategy`, `Chain of Responsibility`, `State`, `Adapter`, `Factory` y `Repository`)*.
+- **Diagrama Entidad-Relación (MER):** `docs/DiagramaSoftwareParqueadero.png` (fuente editable `docs/DiagramaSoftwareParqueadero.drawio`, elaborado por María Camila Méndez Ramírez).
+- **Mockups de Alta Fidelidad:** `docs/Mockups_MVP_Parqueadero.pdf` (pantallas alineadas al manual de marca institucional).
 
 ### C.3. Historias de Usuario
 
@@ -170,9 +170,12 @@ Las 4 Tareas Técnicas (`TT-01`–`TT-04`) y 9 Historias de Usuario (`HU-01`–`
 - **Repositorio de Código:** [https://github.com/JDPinillaa/MatrIcS](https://github.com/JDPinillaa/MatrIcS)
 - **Video de Funcionamiento:** 
 - **Técnica de Estimación:** Planning Poker con escala Fibonacci (`3`, `5`, `8` puntos por historia; evidencia de votación del equipo).
-- **Tabla de Iteraciones:**
-  - **Sprint 1 (Semana 1):** Base técnica (`TT-01` a `TT-04`) + `HU-01` a `HU-04` (21 puntos).
-  - **Sprint 2 (Semana 2):** `HU-05` a `HU-08` (21 puntos) + `HU-09` (opcional OCR) + pruebas integrales, `release/1.0.0` → `main` (`v1.0.0`) y documentación final.
+- **Tabla de Iteraciones y Ceremonias Scrum (Sprints 1 y 2):**
+
+| Sprint | Duración | Objetivo del Sprint | Sprint Backlog (Ítems) | Resumen de Sprint Review | Resumen de Sprint Retrospectiva |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **Sprint 1** | Semana 1 | Construir la base arquitectónica (BD, API, UI, diagramas, CI) y el flujo de autenticación, administración, ingreso y validación manual. | `TT-01` a `TT-04`, `HU-01`, `HU-02`, `HU-03`, `HU-04` (21 pts) | Se validó el arranque local con PostgreSQL 16 + NestJS + React, login JWT con roles, guardado atómico de tarifas/franjas/cupos, clasificación `CARRO`/`MOTO` y pausa por umbral (`LECTURA_MANUAL`). | **Qué salió bien:** trabajo paralelo sin bloqueos gracias a `openapi.yaml` y puertos segregados. **A mejorar:** mantener sincronizadas las restricciones SQL con las reglas del dominio (`AAA12`) y alinear las rutas del frontend a cada rol. |
+| **Sprint 2** | Semana 2 | Completar el ciclo financiero y operativo punta a punta (cobro diario, caja idempotente, salida, consultas, OCR `FastALPR`) y estabilizar el producto. | `HU-05`, `HU-06`, `HU-07`, `HU-08`, `HU-09` + auditoría integral (21 pts + opcionales) | Se demostraron los 8 escenarios mínimos de la guía, la lectura OCR real con `FastALPR` (`YOLOv9 + ONNX`), anti-passback, manejo de pernocta tras `06:00 AM` y 330+ pruebas automatizadas en verde. | **Qué salió bien:** la auditoría de vida real detectó bordes críticos (cruce de día operativo, doble ingreso y zona horaria en Consultas) antes de la entrega. **A mejorar:** actualizar diagramas UML en paralelo a cada refactorización mayor. |
 - **Script de Creación de BD:** `database/init/01-schema.sql` y `database/init/02-seed.sql`.
 - **Documentación de Endpoints (OpenAPI / Swagger):** `backend/openapi.yaml` y Swagger UI interactivo en `http://localhost:3000/api/docs` (JSON en `/api/docs-json`).
 - **Propuesta de Infraestructura Productiva:** `docs/PROPUESTA_INFRAESTRUCTURA_PRODUCCION.md`.

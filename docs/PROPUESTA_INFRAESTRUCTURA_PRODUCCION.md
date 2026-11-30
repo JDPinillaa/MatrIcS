@@ -1,18 +1,20 @@
 # Propuesta de Infraestructura para Producción — MatrIcS
 
 **Proyecto:** Sistema de Parqueadero Automatizado por Lectura de Placas (LPR)  
-**Stack de referencia:** NestJS (TypeScript) · React + Vite + Tailwind CSS · PostgreSQL 16 · FastAPI + EasyOCR · Docker  
+**Stack de referencia:** NestJS (TypeScript) · React + Vite + Tailwind CSS · PostgreSQL 16 · FastAPI + FastALPR (YOLOv9 + ONNX) · Docker  
 
 ---
 
 ## 1. Arquitectura del Entorno Productivo
+
+> **Diagrama de arquitectura productiva (elaboración manual en Draw.io):** `[Insertar imagen docs/DiagramaInfraestructuraProduccion.png antes de exportar a PDF]`
 
 ### Bloques y flujos principales
 
 1. **Capa de Sede (Edge / On-Premise):**
    - **Cámaras LPR IP y Barreras Físicas:** envían capturas al Gateway local por red LAN aislada (VLAN de dispositivos).
    - **Gateway de Sede (`Node.js` + `Redis` local en contenedor):** mantiene caché local de pases vigentes del día operativo (`06:00`–`05:59`) y cola de eventos offline para garantizar operación sin caída ante cortes de internet.
-   - **Servicio LPR/OCR local o en nube (`FastAPI + EasyOCR / YOLOv8`):** procesa fotogramas cuando la cámara no trae OCR embebido.
+   - **Servicio LPR/OCR local o en nube (`FastAPI + FastALPR / YOLOv9 ONNX`):** procesa fotogramas cuando la cámara no trae OCR embebido.
 2. **Capa de Seguridad y Red (Perímetro):**
    - **Cloud DNS + Cloud Load Balancer (HTTPS / TLS 1.3) + Cloud Armor (WAF).**
    - **Túnel VPN Site-to-Site (IPsec / WireGuard) o mTLS** entre cada Gateway de sede y la nube.
@@ -40,12 +42,12 @@
 | **Backend / API**           | NestJS local / contenedor en `Docker Compose`                          | **Google Cloud Run** (contenedores *stateless*, autoescalado)      | Alta disponibilidad, escalado automático en horas pico y cero administración de servidores. |
 | **Frontend Web**            | Vite dev server / build local                                          | **Cloud Storage + Cloud CDN** (o Cloudflare Pages)                 | Distribución global con HTTPS administrado, caché en borde y latencia mínima.               |
 | **Base de Datos**           | PostgreSQL 16 en contenedor local (`docker-compose.yml`)               | **Cloud SQL for PostgreSQL 16 (HA + Réplica de lectura)**          | Backups automáticos, failover multi-zona, PITR y aislamiento de consultas analíticas.       |
-| **Lectura de Placas (LPR)** | Simulador en UI / adaptador opcional `FastAPI + EasyOCR` local         | **Cámara LPR IP o servicio OCR dedicado en Gateway de sede**       | Menor latencia (< 500 ms) sin saturar el ancho de banda de subida por sede.                 |
+| **Lectura de Placas (LPR)** | Simulador en UI / adaptador opcional `FastAPI + FastALPR` local        | **Cámara LPR IP o servicio OCR dedicado en Gateway de sede**       | Menor latencia (< 500 ms) sin saturar el ancho de banda de subida por sede.                 |
 | **Barrera Física**          | Indicador visual reutilizable `BarrierIndicator`                       | **Controlador de relé / PLC conectado al Gateway**                 | Control físico seguro por GPIO/Modbus/TCP con respaldo manual en sitio.                     |
 | **Gateway de Sede**         | Integrado directamente en API local                                    | **Proceso separado en mini-PC en sede (`Node.js + Redis`)**        | Continuidad operativa ante caídas de internet mediante caché de pases y cola local.         |
 | **Almacenamiento de Fotos** | Disco local / fuera de MVP                                             | **Google Cloud Storage** con regla de borrado automático (30 días) | Durabilidad 99.999999999%, cifrado en reposo y cumplimiento de retención legal.             |
 | **Bus de Eventos**          | Llamadas síncronas en proceso                                          | **Cloud Pub/Sub**                                                  | Desacopla pagos, actualización de pases en gateways y auditoría ante picos de tráfico.      |
-| **Pasarela de Pagos**       | Pago en efectivo idempotente (`EFECTIVO`)                              | **Wompi / Mercado Pago / PayU (producción)** + webhook firmado     | Recaudo digital conciliado con firma criptográfica e idempotencia.                          |
+| **Pasarela de Pagos**       | Registro idempotente en caja (`EFECTIVO`, `DATAFONO`, `QR_BRE_B`)      | **Wompi / Mercado Pago / PayU (producción)** + webhook firmado     | Recaudo digital conciliado con firma criptográfica e idempotencia.                          |
 | **Facturación Electrónica** | Interfaz `IElectronicInvoicingPort` + `NoopElectronicInvoicingAdapter` | **Adaptador proveedor tecnológico autorizado DIAN**                | Cumplimiento tributario colombiano sin modificar el núcleo de pagos (OCP/DIP).              |
 | **Observabilidad**          | Logs en consola + `GET /health`                                        | **Cloud Logging + Cloud Monitoring + Uptime Checks + Alertas**     | Detección proactiva de caídas de carril, errores 5xx y degradación de BD.                   |
 
@@ -110,5 +112,5 @@ Estimación de referencia basada en tarifas públicas de **Google Cloud Platform
 | **Cloud VPN (Site-to-Site)**                           | $36                        | $180                        | 1 túnel VPN por sede ($0.05/hora ≈$36/mes por túnel; alternativa más económica: mTLS sobre HTTPS sin túnel dedicado reduce este rubro a \~$0). |
 | **Cloud Pub/Sub + Secret Manager + Artifact Registry** | $5                         | $12                         | Volumen bajo/moderado de mensajes JSON y secretos rotados.                                                                                     |
 | **Cloud Logging & Monitoring**                         | $8                         | $24                         | Ingesta de logs estructurados (retención 30 días) + alertas.                                                                                   |
-| **TOTAL MENSUAL ESTIMADO (con VPN dedicada)**          | **\~$150 USD/mes**         | **\~$495 USD/mes**          | Equivale a ~~$150/sede (1 sede) y baja a \*\*~~$99/sede\*\* (5 sedes) por economía de escala.                                                  |
-| **Alternativa optimizada (mTLS sin VPN dedicada)**     | **\~$114 USD/mes**         | **\~$315 USD/mes**          | (\~$63/sede en escenario de 5 sedes).                                                                                                          |
+| **TOTAL MENSUAL ESTIMADO (con VPN dedicada)**          | **~$150 USD/mes**          | **~$495 USD/mes**           | Equivale a ~$150/sede (1 sede) y baja a **~$99/sede** (5 sedes) por economía de escala.                                                        |
+| **Alternativa optimizada (mTLS sin VPN dedicada)**     | **~$114 USD/mes**          | **~$315 USD/mes**           | (~$63/sede en escenario de 5 sedes).                                                                                                           |

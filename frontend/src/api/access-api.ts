@@ -4,6 +4,7 @@ import type {
   ResultadoIngresoResponse,
   ResultadoSalidaResponse,
   ResultadoValidacionManualResponse,
+  SedeCapacitiesSummaryDto,
   SedeConfigDto,
   ValidacionManualRequest,
 } from './types'
@@ -34,6 +35,15 @@ export function getSedeConfidenceThreshold(
   signal?: AbortSignal,
 ): Promise<SedeConfigDto> {
   return apiClient.get<SedeConfigDto>(`/sedes/${sedeId}/umbral-confianza`, {
+    signal,
+  })
+}
+
+export function getSedeCapacities(
+  sedeId: number,
+  signal?: AbortSignal,
+): Promise<SedeCapacitiesSummaryDto> {
+  return apiClient.get<SedeCapacitiesSummaryDto>(`/sedes/${sedeId}/cupos`, {
     signal,
   })
 }

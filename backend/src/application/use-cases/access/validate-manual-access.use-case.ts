@@ -33,6 +33,7 @@ import {
   SEDE_CONFIG_REPOSITORY_PORT,
   type ISedeConfigRepository,
 } from '../../../domain/ports/sede-config.repository.port';
+import { ActiveVehicleInsideHandler } from './handlers/active-vehicle-inside.handler';
 import { CapacityReservationHandler } from './handlers/capacity-reservation.handler';
 import type { EntryValidationContext } from './handlers/entry-validation.handler';
 
@@ -146,7 +147,10 @@ export class ValidateManualAccessUseCase {
   }): Promise<ValidateManualAccessResult> {
     const { sede, placa, tipoVehiculo, confianzaLectura, usuarioId } = params;
 
-    const capacityHandler = new CapacityReservationHandler(this.cupoRepository);
+    const validationChain = new ActiveVehicleInsideHandler(
+      this.eventoAccesoRepository,
+    );
+    validationChain.setNext(new CapacityReservationHandler(this.cupoRepository));
     const context: EntryValidationContext = {
       sede,
       placa,
@@ -154,7 +158,7 @@ export class ValidateManualAccessUseCase {
       confianzaLectura,
     };
 
-    const blocked = await capacityHandler.handle(context);
+    const blocked = await validationChain.handle(context);
     if (blocked) {
       return {
         descartado: false,
@@ -188,13 +192,20 @@ export class ValidateManualAccessUseCase {
       throw error;
     }
 
-    const cobro = await this.billingGenerator.generateOnEntry({
-      sedeId: sede.id,
-      eventoIngresoId: evento.id,
-      placa,
-      tipoVehiculo,
-      fechaHora: now,
-    });
+    let cobro: CobroSummary | null;
+    try {
+      cobro = await this.billingGenerator.generateOnEntry({
+        sedeId: sede.id,
+        eventoIngresoId: evento.id,
+        placa,
+        tipoVehiculo,
+        fechaHora: now,
+      });
+    } catch (error) {
+      await this.eventoAccesoRepository.deleteById?.(evento.id);
+      await this.cupoRepository.releaseSpot(sede.id, tipoVehiculo);
+      throw error;
+    }
 
     return {
       descartado: false,
@@ -213,15 +224,48 @@ export class ValidateManualAccessUseCase {
     usuarioId: number;
   }): Promise<ValidateManualAccessResult> {
     const { sede, placa, tipoVehiculo, confianzaLectura, usuarioId } = params;
+
+    let latestEvent: EventoAccesoRecord | null = null;
+    if (this.eventoAccesoRepository.findLatestAllowedByPlateAndSede) {
+      latestEvent =
+        await this.eventoAccesoRepository.findLatestAllowedByPlateAndSede(
+          placa,
+          sede.id,
+        );
+      if (!latestEvent || latestEvent.tipoEvento !== 'ENTRADA') {
+        return {
+          descartado: false,
+          resultadoBarrera: 'CERRADA',
+          motivo: `Barrera Cerrada: El vehículo ${placa} no tiene un ingreso activo en esta sede`,
+          evento: null,
+          cobro: null,
+        };
+      }
+    }
+
     const now = this.clock.now();
     const operationalDay = calculateOperationalDay(now);
 
-    const cobro =
+    let cobro =
       await this.cobroConsultaRepository.findByPlateSedeAndOperationalDay(
         placa,
         sede.id,
         operationalDay,
       );
+
+    if (!cobro && latestEvent) {
+      const entryOperationalDay = calculateOperationalDay(
+        new Date(latestEvent.fechaHora),
+      );
+      if (entryOperationalDay !== operationalDay) {
+        cobro =
+          await this.cobroConsultaRepository.findByPlateSedeAndOperationalDay(
+            placa,
+            sede.id,
+            entryOperationalDay,
+          );
+      }
+    }
 
     const exitState = resolveChargeExitState(cobro);
     if (!exitState.permiteSalida()) {
@@ -250,7 +294,12 @@ export class ValidateManualAccessUseCase {
       motivo,
     });
 
-    await this.cupoRepository.releaseSpot(sede.id, tipoVehiculo);
+    try {
+      await this.cupoRepository.releaseSpot(sede.id, tipoVehiculo);
+    } catch (error) {
+      await this.eventoAccesoRepository.deleteById?.(evento.id);
+      throw error;
+    }
 
     return {
       descartado: false,

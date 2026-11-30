@@ -20,6 +20,7 @@ export interface EventoAccesoQueryFilters {
  */
 export interface IEventoAccesoRepository {
   create(input: CreateEventoAccesoInput): Promise<EventoAccesoRecord>;
+  deleteById?(id: number): Promise<void>;
   findMany?(filters: EventoAccesoQueryFilters): Promise<EventoAccesoRecord[]>;
   findLatestAllowedByPlateAndSede?(
     placa: string,

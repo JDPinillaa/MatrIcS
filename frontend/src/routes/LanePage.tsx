@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { NavLink } from 'react-router'
 import {
-  getSedeConfidenceThreshold,
+  getSedeCapacities,
   registerEntry,
   registerExit,
   validateManualAccess,
 } from '../api/access-api'
 import { recognizePlate } from '../api/lpr-api'
+import { listAccessEvents } from '../api/queries-api'
 import type {
   AccessEventType,
+  CapacitySettingDto,
   EventoAccesoDto,
   ResultadoReconocimientoPlaca,
   VehicleType,
@@ -58,9 +60,10 @@ function isBetterReading(
 function formatHour(isoString: string): string {
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) {
-    return '14:32'
+    return '—'
   }
   return date.toLocaleTimeString('es-CO', {
+    timeZone: 'America/Bogota',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
@@ -77,8 +80,9 @@ export function LanePage() {
   )
   const [vehicleType, setVehicleType] = useState<VehicleType>('CARRO')
 
-  const [sedeName, setSedeName] = useState('Sede Centro')
+  const [sedeName, setSedeName] = useState('Sede Principal')
   const [threshold, setThreshold] = useState<number>(80)
+  const [capacities, setCapacities] = useState<CapacitySettingDto[]>([])
 
   const [plateInput, setPlateInput] = useState<string>('ABC123')
   const [confidenceInput, setConfidenceInput] = useState<string>('98')
@@ -106,19 +110,37 @@ export function LanePage() {
     }
   }, [mediaPreviewUrl])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    getSedeConfidenceThreshold(DEFAULT_SEDE_ID, controller.signal)
-      .then((sede) => {
-        setSedeName(sede.nombre)
-        setThreshold(sede.umbralConfianza)
+  const refreshOperationalStatus = useCallback((signal?: AbortSignal) => {
+    getSedeCapacities(DEFAULT_SEDE_ID, signal)
+      .then((summary) => {
+        if (signal?.aborted) {
+          return
+        }
+        setSedeName(summary.nombreSede)
+        setThreshold(summary.umbralConfianza)
+        setCapacities(summary.cupos)
       })
       .catch(() => {
-        // Mantiene el umbral local por defecto (80%) si el backend está apagado.
+        // Mantiene el último estado operativo conocido si el backend no responde.
+      })
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    refreshOperationalStatus(controller.signal)
+
+    listAccessEvents({}, controller.signal)
+      .then((events) => {
+        if (!controller.signal.aborted) {
+          setRecentEvents(events.slice(0, 8))
+        }
+      })
+      .catch(() => {
+        // Si el backend está caído, la tabla permanece vacía sin inventar eventos.
       })
 
     return () => controller.abort()
-  }, [])
+  }, [refreshOperationalStatus])
 
   useEffect(() => {
     if (state !== 'ABIERTA') {
@@ -197,51 +219,19 @@ export function LanePage() {
       if (response.evento) {
         setRecentEvents((prev) => [response.evento!, ...prev].slice(0, 8))
       }
+      refreshOperationalStatus()
     } catch (cause) {
-      if (isApiError(cause) && cause.kind === 'http') {
-        setReadingError(cause.userMessage)
-        return
-      }
-
-      // Fallback local cuando el backend está apagado: respeta las mismas reglas de HU-04.
-      if (confidence < threshold) {
-        const pauseReason = `Confianza de lectura (${confidence}%) inferior al umbral configurado (${threshold}%). Requiere validación manual del operador.`
-        setState('CERRADA')
-        setReason(pauseReason)
-        setPendingManual({
-          tipoEvento,
-          suggestedPlate: classification.normalized,
-          confidence,
-          motivo: pauseReason,
-        })
-        setManualPlateInput(classification.normalized)
-      } else {
-        const autoReason =
-          tipoEvento === 'ENTRADA'
-            ? 'Barrera Abierta: Ingreso registrado correctamente'
-            : 'Barrera Abierta: Salida autorizada'
-        setState('ABIERTA')
-        setReason(autoReason)
-        setPendingManual(null)
-        setRecentEvents((prev) =>
-          [
-            {
-              id: Date.now(),
-              sedeId: DEFAULT_SEDE_ID,
-              tipoVehiculo: classification.vehicleType,
-              usuarioId: null,
-              placa: classification.normalized,
-              tipoEvento,
-              confianzaLectura: confidence,
-              lecturaManual: false,
-              fechaHora: new Date().toISOString(),
-              resultadoBarrera: 'ABIERTA' as const,
-              motivo: autoReason,
-            },
-            ...prev,
-          ].slice(0, 8),
-        )
-      }
+      const message = isApiError(cause)
+        ? cause.userMessage
+        : 'No se pudo procesar la operación en el carril. Verifica la conexión con el servidor.'
+      setState('CERRADA')
+      setReason('Operación no registrada: sin respuesta válida del servidor.')
+      setReadingError(message)
+      notify({
+        title: 'Error en el carril',
+        description: message,
+        variant: 'error',
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -402,7 +392,6 @@ export function LanePage() {
         accion: 'CONFIRMAR',
         placaCorregida: classification.normalized,
         confianzaOriginal: pendingManual.confidence,
-        usuarioId: session?.user.id && session.user.id > 0 ? session.user.id : 2,
       })
 
       setVehicleType(classification.vehicleType)
@@ -414,38 +403,25 @@ export function LanePage() {
       if (response.evento) {
         setRecentEvents((prev) => [response.evento!, ...prev].slice(0, 8))
       }
+      refreshOperationalStatus()
       notify({
-        title: 'Lectura confirmada (LECTURA_MANUAL)',
+        title:
+          response.resultadoBarrera === 'ABIERTA'
+            ? 'Lectura confirmada (LECTURA_MANUAL)'
+            : 'Validación manual procesada',
         description: response.motivo,
-        variant: 'success',
+        variant: response.resultadoBarrera === 'ABIERTA' ? 'success' : 'warning',
       })
     } catch (cause) {
-      if (isApiError(cause) && cause.kind === 'http') {
-        setManualError(cause.userMessage)
-        return
-      }
-
-      // Fallback local si el backend está apagado: registra como LECTURA_MANUAL.
-      const manualReason = `Barrera Abierta: ${pendingManual.tipoEvento === 'ENTRADA' ? 'Ingreso' : 'Salida'} confirmado manualmente por el operador (LECTURA_MANUAL)`
-      const fallbackEvent: EventoAccesoDto = {
-        id: Date.now(),
-        sedeId: DEFAULT_SEDE_ID,
-        tipoVehiculo: classification.vehicleType,
-        usuarioId: session?.user.id ?? 2,
-        placa: classification.normalized,
-        tipoEvento: pendingManual.tipoEvento,
-        confianzaLectura: pendingManual.confidence,
-        lecturaManual: true,
-        fechaHora: new Date().toISOString(),
-        resultadoBarrera: 'ABIERTA',
-        motivo: manualReason,
-      }
-      setVehicleType(classification.vehicleType)
-      setState('ABIERTA')
-      setReason(manualReason)
-      setPlateInput(classification.normalized)
-      setPendingManual(null)
-      setRecentEvents((prev) => [fallbackEvent, ...prev].slice(0, 8))
+      const message = isApiError(cause)
+        ? cause.userMessage
+        : 'No se pudo confirmar la lectura manual. Verifica la conexión con el servidor.'
+      setManualError(message)
+      notify({
+        title: 'No se pudo confirmar la lectura',
+        description: message,
+        variant: 'error',
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -504,12 +480,53 @@ export function LanePage() {
   }
 
   const lastEvent = recentEvents[0]
+  const carCapacity = capacities.find((item) => item.tipoVehiculo === 'CARRO')
+  const motoCapacity = capacities.find((item) => item.tipoVehiculo === 'MOTO')
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Carril de entrada/salida"
         description="Control de ingreso, validación manual y salida de vehículos."
+        actions={
+          carCapacity || motoCapacity ? (
+            <div
+              aria-label="Aforo actual de cupos"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {carCapacity ? (
+                <span
+                  className={cx(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap',
+                    carCapacity.disponibles === 0
+                      ? 'border-feedback-alert bg-feedback-alert-soft text-feedback-alert'
+                      : 'border-line bg-surface text-ink',
+                  )}
+                >
+                  <span className="text-ink-muted">Cupos carro</span>
+                  <span className="font-mono">
+                    {carCapacity.ocupados}/{carCapacity.capacidadMaxima}
+                  </span>
+                </span>
+              ) : null}
+              {motoCapacity ? (
+                <span
+                  className={cx(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap',
+                    motoCapacity.disponibles === 0
+                      ? 'border-feedback-alert bg-feedback-alert-soft text-feedback-alert'
+                      : 'border-line bg-surface text-ink',
+                  )}
+                >
+                  <span className="text-ink-muted">Cupos moto</span>
+                  <span className="font-mono">
+                    {motoCapacity.ocupados}/{motoCapacity.capacidadMaxima}
+                  </span>
+                </span>
+              ) : null}
+            </div>
+          ) : null
+        }
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
@@ -533,7 +550,7 @@ export function LanePage() {
             <div className="flex items-center justify-between gap-4">
               <dt className="text-ink-muted">Operador</dt>
               <dd className="font-medium text-ink">
-                {session?.user.nombreCompleto ?? 'Carlos Operador'}
+                {session?.user.nombreCompleto ?? 'Operador de Carril'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
@@ -541,7 +558,7 @@ export function LanePage() {
               <dd className="font-medium text-ink">
                 {lastEvent
                   ? `${formatHour(lastEvent.fechaHora)} · ${lastEvent.tipoEvento === 'ENTRADA' ? 'Ingreso' : 'Salida'} ${lastEvent.placa}${lastEvent.lecturaManual ? ' (LECTURA_MANUAL)' : ''}`
-                  : '14:32 · Ingreso ABC123'}
+                  : 'Sin movimientos registrados'}
               </dd>
             </div>
           </dl>
@@ -597,9 +614,9 @@ export function LanePage() {
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Ingreso:</span>
+              <span className="text-ink-muted">Última hora:</span>
               <span className="text-ink">
-                {lastEvent ? formatHour(lastEvent.fechaHora) : '14:32'}
+                {lastEvent ? formatHour(lastEvent.fechaHora) : '—'}
               </span>
             </div>
           </div>
@@ -725,6 +742,41 @@ export function LanePage() {
                 className="flex flex-col gap-3"
                 noValidate
               >
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs leading-4 font-semibold tracking-[0.6px] text-ink-muted uppercase">
+                    Movimiento a confirmar
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Tipo de movimiento manual"
+                    className="grid grid-cols-2 gap-1 rounded-control border border-line bg-surface p-1"
+                  >
+                    {(['ENTRADA', 'SALIDA'] as const).map((tipo) => {
+                      const active = pendingManual.tipoEvento === tipo
+                      return (
+                        <button
+                          key={tipo}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setPendingManual((current) =>
+                              current ? { ...current, tipoEvento: tipo } : current,
+                            )
+                          }
+                          className={cx(
+                            'rounded-[4px] px-3 py-1.5 text-xs font-semibold transition-colors',
+                            active
+                              ? 'bg-ink text-white'
+                              : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
+                          )}
+                        >
+                          {tipo === 'ENTRADA' ? 'Ingreso' : 'Salida'}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
                 <TextField
                   label="Placa a confirmar o corregir"
                   name="placaCorregida"

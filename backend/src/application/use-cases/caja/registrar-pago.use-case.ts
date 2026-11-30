@@ -150,10 +150,10 @@ export class RegistrarPagoUseCase {
     }
 
     const currentOperationalDay = calculateOperationalDay(now);
-    if (cobro.fechaDiaOperativo !== currentOperationalDay) {
+    if (cobro.fechaDiaOperativo > currentOperationalDay) {
       throw new BusinessValidationException(
-        `El pase diario del cobro (${cobro.fechaDiaOperativo}) ya expiró; el día operativo actual es ${currentOperationalDay}.`,
-        'CHARGE_OPERATIONAL_DAY_EXPIRED',
+        `La fecha de día operativo del cobro (${cobro.fechaDiaOperativo}) es posterior al día operativo actual (${currentOperationalDay}).`,
+        'CHARGE_OPERATIONAL_DAY_INVALID',
       );
     }
 
@@ -213,15 +213,22 @@ export class RegistrarPagoUseCase {
     cobro: CobroSummary,
     idempotenteReutilizado: boolean,
   ): RegistrarPagoResult {
+    const paymentOperationalDay = calculateOperationalDay(
+      new Date(pago.pagadoEn),
+    );
+    const effectivePassDay =
+      cobro.fechaDiaOperativo < paymentOperationalDay
+        ? paymentOperationalDay
+        : cobro.fechaDiaOperativo;
+
     return {
       pagoId: pago.id,
       cobroId: pago.cobroId,
       monto: pago.monto,
       metodo: pago.metodo,
       llaveIdempotencia: pago.llaveIdempotencia,
-      paseVigenteHasta: calculateOperationalDayClose(
-        cobro.fechaDiaOperativo,
-      ).toISOString(),
+      paseVigenteHasta:
+        calculateOperationalDayClose(effectivePassDay).toISOString(),
       pagadoEn: pago.pagadoEn,
       idempotenteReutilizado,
     };

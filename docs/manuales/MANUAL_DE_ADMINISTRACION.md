@@ -12,15 +12,17 @@ El sistema controla el acceso mediante dos roles definidos en la tabla `roles`:
 | Módulo / Operación | `OPERADOR` | `ADMINISTRADOR` |
 | :--- | :---: | :---: |
 | Iniciar sesión y consultar perfil (`/auth/login`, `/auth/perfil`) | Sí | Sí |
-| Operar carril de entrada y salida (`/accesos/ingreso`, `/accesos/salida`) | Sí | Sí |
-| Validar / corregir lecturas manuales (`/accesos/validacion-manual`) | Sí | Sí |
-| Consultar cobro pendiente y registrar pago en efectivo (`/cobros/pendiente`, `/pagos`) | Sí | Sí |
+| Operar carril de entrada y salida (`/accesos/ingreso`, `/accesos/salida`) | **Sí** | **No (403)** |
+| Validar / corregir lecturas manuales (`/accesos/validacion-manual`) | **Sí** | **No (403)** |
+| Reconocer placa por imagen/video con OCR (`/lpr/reconocer`) | **Sí** | **No (403)** |
+| Consultar cupos y umbral operativo de la sede (`GET /sedes/{id}/cupos`, `GET /sedes/{id}/umbral-confianza`) | Sí | Sí |
+| Consultar cobro pendiente y registrar pago en caja (`/cobros/pendiente`, `/pagos`) | **Sí** | **No (403)** |
 | Consultar historial filtrado de eventos y cobros (`/eventos`, `/cobros`) | Sí | Sí |
+| Consultar y guardar configuración completa de sede (`GET/PUT /sedes/{id}/configuracion`) | **No (403)** | **Sí** |
 | Modificar tarifas por tipo de vehículo y franja (`PUT /sedes/{id}/tarifas`) | **No (403)** | **Sí** |
 | Modificar franjas horarias (`PUT /sedes/{id}/franjas`) | **No (403)** | **Sí** |
 | Modificar capacidad máxima de cupos (`PUT /sedes/{id}/cupos`) | **No (403)** | **Sí** |
 | Modificar umbral de confianza LPR (`PUT /sedes/{id}/umbral-confianza`) | **No (403)** | **Sí** |
-| Guardar toda la configuración en una sola transacción (`PUT /sedes/{id}/configuracion`) | **No (403)** | **Sí** |
 
 ### 1.2. Usuarios Semilla Iniciales
 Creados automáticamente por `database/init/02-seed.sql` con hash `bcrypt` (`pgcrypto`):

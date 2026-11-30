@@ -74,7 +74,8 @@ export class PostgresCobroConsultaRepository
       `SELECT ${COBRO_SELECT_FIELDS}
        ${COBRO_FROM_JOINS}
        ${whereClause}
-       ORDER BY c.generado_en DESC, c.id DESC`,
+       ORDER BY c.generado_en DESC, c.id DESC
+       LIMIT 500`,
       params,
     );
 

@@ -161,11 +161,10 @@ paths:
         - Administración
       summary: Configura tarifas diurna/nocturna para CARRO y tarifa de MOTO (RN-01, RN-02)
       description: >
-        Solo accesible para rol ADMINISTRADOR. Permite configurar la tarifa de
-        motos en $0 (exención RN-01: se acepta motoDiurna = 0 y motoNocturna = 0)
-        o con valores positivos. Para toda tarifa con valor diurno mayor a cero
-        (y siempre en CARRO), se exige estrictamente que la tarifa nocturna sea
-        menor que la diurna (RN-02).
+        Solo accesible para rol ADMINISTRADOR. Permite configurar tarifas exentas
+        en $0 (diurna = 0 y nocturna = 0, ej. motos RN-01) o con valores positivos.
+        Para toda tarifa con valor mayor a cero, se exige estrictamente que la
+        tarifa nocturna sea menor que la diurna (RN-02).
       operationId: actualizarTarifas
       security:
         - bearerAuth: []
@@ -233,6 +232,33 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   /sedes/{sedeId}/cupos:
+    get:
+      tags:
+        - Accesos
+      summary: Consulta el aforo actual de cupos y umbral operativo de la sede (HU-03, F-07)
+      description: >
+        Accesible para OPERADOR y ADMINISTRADOR. Expone la ocupación y disponibilidad
+        actual de cupos por tipo de vehículo para mostrarla en el carril.
+      operationId: obtenerCuposSede
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SedeIdParam'
+      responses:
+        '200':
+          description: Resumen de cupos y umbral de la sede
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenCuposSedeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     put:
       tags:
         - Administración
@@ -267,6 +293,33 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   /sedes/{sedeId}/umbral-confianza:
+    get:
+      tags:
+        - Accesos
+      summary: Consulta el umbral mínimo de confianza LPR vigente de la sede (HU-04)
+      description: >
+        Accesible para OPERADOR y ADMINISTRADOR. Retorna los datos operativos básicos
+        de la sede y su umbral de confianza vigente.
+      operationId: obtenerUmbralConfianza
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SedeIdParam'
+      responses:
+        '200':
+          description: Umbral de confianza vigente de la sede
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SedeConfigResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     put:
       tags:
         - Administración
@@ -291,7 +344,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ConfiguracionSedeResponse'
+                $ref: '#/components/schemas/SedeConfigResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -309,14 +362,13 @@ paths:
         - Accesos
       summary: Procesa el ingreso de un vehículo por placa y nivel de confianza (HU-03, HU-05)
       description: >
-        Valida formato de placa colombiano (CARRO: AAA123; MOTO: AAA12A o AAA12;
-        requiere que el CHECK SQL ck_*_placa_formato acepte 5-6 caracteres con
-        ^[A-Z]{3}[0-9]{2}[0-9A-Z]?$). Si confianzaLectura es menor al umbral
-        configurado, retorna requiereValidacionManual = true, resultadoBarrera = CERRADA
-        y evento = null sin persistir aún en eventos_acceso hasta que el operador
-        confirme en POST /accesos/validacion-manual. Si supera el umbral, valida
-        cupos (LLENO si es 0), descuenta 1 cupo, abre la barrera y genera un único
-        cobro por (placa, sede, día operativo 06:00-05:59).
+        Valida formato de placa colombiano (CARRO: AAA123; MOTO: AAA12A o AAA12).
+        Si confianzaLectura es menor al umbral configurado, retorna
+        requiereValidacionManual = true, resultadoBarrera = CERRADA y evento = null
+        sin persistir aún en eventos_acceso hasta que el operador confirme en
+        POST /accesos/validacion-manual. Si supera el umbral, verifica anti-passback
+        (impide doble ingreso activo), valida cupos (LLENO si es 0), descuenta 1 cupo,
+        abre la barrera y genera un único cobro por (placa, sede, día operativo 06:00-05:59).
       operationId: registrarIngreso
       security:
         - bearerAuth: []
@@ -435,8 +487,7 @@ paths:
           required: true
           description: >
             Placa del vehículo en mayúsculas (CARRO: AAA123; MOTO: AAA12A o formato
-            antiguo AAA12). Nota BD: requiere ck_*_placa_formato con patrón
-            ^[A-Z]{3}[0-9]{2}[0-9A-Z]?$.
+            antiguo AAA12).
           schema:
             type: string
             pattern: '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'
@@ -607,10 +658,11 @@ paths:
         - Motor LPR
       summary: Extrae placa y nivel de confianza desde una imagen mediante el adaptador LPR/OCR (HU-09)
       description: >
-        Conecta con el adaptador ILprReader configurado (microservicio FastAPI OCR
-        o simulador local). Si el servicio OCR está apagado, responde con timeout o
-        no logra detectar una placa legible, realiza un fallback controlado (Plan B
-        local) retornando requiereValidacionManual = true sin interrumpir el carril.
+        Conecta con el adaptador IPlateOcrRecognizer configurado (microservicio
+        FastAPI + FastALPR o simulador local). Solo accesible para rol OPERADOR.
+        Si el servicio OCR está apagado, responde con timeout o no logra detectar
+        una placa legible, realiza un fallback controlado (Plan B local) retornando
+        requiereValidacionManual = true sin interrumpir el carril.
       operationId: reconocerPlaca
       security:
         - bearerAuth: []
@@ -626,7 +678,7 @@ paths:
                 imagen:
                   type: string
                   format: binary
-                  description: Captura fotográfica del vehículo (.jpg, .png o .webp, máximo 5 MB)
+                  description: Captura fotográfica del vehículo (.jpg, .jfif, .png o .webp, máximo 5 MB)
       responses:
         '200':
           description: Resultado del reconocimiento de placa
@@ -638,6 +690,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -902,6 +956,43 @@ components:
           items:
             $ref: '#/components/schemas/CupoDto'
 
+    SedeConfigResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nombre:
+          type: string
+          example: Sede Principal
+        umbralConfianza:
+          type: number
+          minimum: 0
+          maximum: 100
+          example: 80
+        activa:
+          type: boolean
+          example: true
+
+    ResumenCuposSedeResponse:
+      type: object
+      properties:
+        sedeId:
+          type: integer
+          example: 1
+        nombreSede:
+          type: string
+          example: Sede Principal
+        umbralConfianza:
+          type: number
+          minimum: 0
+          maximum: 100
+          example: 80
+        cupos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CupoDto'
+
     ActualizarTarifasRequest:
       type: object
       required: [carroDiurna, carroNocturna, motoDiurna, motoNocturna]
@@ -994,8 +1085,7 @@ components:
           pattern: '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'
           description: >
             Formato colombiano: CARRO AAA123 (6 chars), MOTO AAA12A (6 chars) o
-            formato antiguo AAA12 (5 chars). Requiere ck_*_placa_formato actualizado
-            en BD a ^[A-Z]{3}[0-9]{2}[0-9A-Z]?$.
+            formato antiguo AAA12 (5 chars).
           example: ABC123
         confianzaLectura:
           type: number
@@ -1021,7 +1111,7 @@ components:
           pattern: '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'
           description: >
             Requerida cuando accion es CONFIRMAR. Acepta CARRO (AAA123) y MOTO
-            (AAA12A o AAA12); requiere ck_*_placa_formato con ^[A-Z]{3}[0-9]{2}[0-9A-Z]?$.
+            (AAA12A o AAA12).
           example: MNP789
         confianzaOriginal:
           type: number
@@ -1046,7 +1136,7 @@ components:
         placa:
           type: string
           pattern: '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'
-          description: Placa normalizada (CARRO AAA123; MOTO AAA12A o AAA12; requiere ck_eventos_placa_formato actualizado en BD)
+          description: Placa normalizada (CARRO AAA123; MOTO AAA12A o AAA12)
           example: ABC123
         tipoEvento:
           type: string
@@ -1080,7 +1170,7 @@ components:
         placa:
           type: string
           pattern: '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'
-          description: Placa normalizada (CARRO AAA123; MOTO AAA12A o AAA12; requiere ck_cobros_placa_formato actualizado en BD)
+          description: Placa normalizada (CARRO AAA123; MOTO AAA12A o AAA12)
           example: ABC123
         tipoVehiculo:
           type: string
