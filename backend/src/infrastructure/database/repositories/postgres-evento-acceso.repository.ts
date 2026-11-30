@@ -181,4 +181,54 @@ export class PostgresEventoAccesoRepository implements IEventoAccesoRepository {
       motivo: row.motivo,
     }));
   }
+
+  async findLatestAllowedByPlateAndSede(
+    placa: string,
+    sedeId: number,
+  ): Promise<EventoAccesoRecord | null> {
+    const rows = await this.db.query<EventoAccesoRow>(
+      `SELECT
+         e.id,
+         e.sede_id,
+         tv.codigo AS tipo_vehiculo,
+         e.usuario_id,
+         e.placa,
+         e.tipo_evento,
+         e.confianza_lectura,
+         e.lectura_manual,
+         e.fecha_hora,
+         e.resultado_barrera,
+         e.motivo
+       FROM eventos_acceso e
+       INNER JOIN tipos_vehiculo tv ON tv.id = e.tipo_vehiculo_id
+       WHERE e.placa = $1
+         AND e.sede_id = $2
+         AND e.resultado_barrera = 'ABIERTA'
+       ORDER BY e.fecha_hora DESC, e.id DESC
+       LIMIT 1`,
+      [placa, sedeId],
+    );
+
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: Number(row.id),
+      sedeId: Number(row.sede_id),
+      tipoVehiculo: row.tipo_vehiculo ?? 'CARRO',
+      usuarioId: row.usuario_id !== null ? Number(row.usuario_id) : null,
+      placa: row.placa,
+      tipoEvento: row.tipo_evento,
+      confianzaLectura: Number(row.confianza_lectura),
+      lecturaManual: Boolean(row.lectura_manual),
+      fechaHora:
+        row.fecha_hora instanceof Date
+          ? row.fecha_hora.toISOString()
+          : new Date(row.fecha_hora).toISOString(),
+      resultadoBarrera: row.resultado_barrera,
+      motivo: row.motivo,
+    };
+  }
 }

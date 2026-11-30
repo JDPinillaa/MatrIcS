@@ -21,4 +21,8 @@ export interface EventoAccesoQueryFilters {
 export interface IEventoAccesoRepository {
   create(input: CreateEventoAccesoInput): Promise<EventoAccesoRecord>;
   findMany?(filters: EventoAccesoQueryFilters): Promise<EventoAccesoRecord[]>;
+  findLatestAllowedByPlateAndSede?(
+    placa: string,
+    sedeId: number,
+  ): Promise<EventoAccesoRecord | null>;
 }

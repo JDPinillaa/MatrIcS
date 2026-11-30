@@ -1,6 +1,6 @@
 # MatrIcS — Microservicio LPR / OCR (HU-09)
 
-Microservicio opcional en **Python + FastAPI + EasyOCR** para extraer placas colombianas (`AAA123`, `AAA12A`, `AAA12`) y su porcentaje de confianza desde una imagen `.jpg`, `.png` o `.webp`.
+Microservicio opcional en **Python + FastAPI + FastALPR** (detector **YOLOv9** de placas + **fast-plate-ocr** sobre **ONNX Runtime**) para extraer placas colombianas (`AAA123`, `AAA12A`, `AAA12`) y su porcentaje de confianza desde una imagen `.jpg`, `.png` o `.webp`.
 
 ## Arranque local
 

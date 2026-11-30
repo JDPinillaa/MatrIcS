@@ -35,6 +35,7 @@ import { classifyPlate } from '../lib/plate'
 import { ROUTES } from '../navigation/routes'
 
 const DEFAULT_SEDE_ID = 1
+const BARRIER_AUTO_CLOSE_MS = 4500
 
 type PendingManualValidation = {
   tipoEvento: AccessEventType
@@ -118,6 +119,17 @@ export function LanePage() {
 
     return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    if (state !== 'ABIERTA') {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setState('CERRADA')
+      setReason('El vehículo cruzó el carril; la barrera volvió a cerrarse automáticamente.')
+    }, BARRIER_AUTO_CLOSE_MS)
+    return () => window.clearTimeout(timer)
+  }, [state])
 
   const currentConfidence = Number.parseFloat(confidenceInput) || 0
   const displayPlate =
