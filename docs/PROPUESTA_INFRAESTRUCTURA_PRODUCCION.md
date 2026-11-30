@@ -7,8 +7,6 @@
 
 ## 1. Arquitectura del Entorno Productivo
 
-> **Diagrama de arquitectura productiva (elaboración manual en Draw.io):** `[Insertar imagen docs/DiagramaInfraestructuraProduccion.png antes de exportar a PDF]`
-
 ### Bloques y flujos principales
 
 1. **Capa de Sede (Edge / On-Premise):**
