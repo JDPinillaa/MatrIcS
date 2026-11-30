@@ -52,8 +52,27 @@ describe('RegisterExitUseCase (HU-07)', () => {
       }),
     };
 
+    const activeEntryEvent: EventoAccesoRecord = {
+      id: 100,
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      usuarioId: null,
+      placa: 'ABC123',
+      tipoEvento: 'ENTRADA',
+      confianzaLectura: 95,
+      lecturaManual: false,
+      fechaHora: earlyMorningBogota.toISOString(),
+      resultadoBarrera: 'ABIERTA',
+      motivo: 'Barrera Abierta: Ingreso registrado correctamente',
+    };
+
+    const findLatestAllowedByPlateAndSede = jest
+      .fn()
+      .mockResolvedValue(activeEntryEvent);
+
     const eventoRepo: jest.Mocked<IEventoAccesoRepository> = {
       create: jest.fn(),
+      findLatestAllowedByPlateAndSede,
     };
 
     const clock: IClock = { now: () => now };
@@ -68,7 +87,14 @@ describe('RegisterExitUseCase (HU-07)', () => {
       new PlateClassifier(),
     );
 
-    return { useCase, sedeRepo, cobroRepo, cupoRepo, eventoRepo };
+    return {
+      useCase,
+      sedeRepo,
+      cobroRepo,
+      cupoRepo,
+      eventoRepo,
+      findLatestAllowedByPlateAndSede,
+    };
   }
 
   it('abre barrera, registra salida y libera cupo cuando un CARRO tiene cobro PAGADO (pase diario vigente)', async () => {
@@ -180,6 +206,69 @@ describe('RegisterExitUseCase (HU-07)', () => {
       motivo: 'Barrera Cerrada: Cobro pendiente de pago',
       evento: null,
     });
+    expect(eventoRepo.create).not.toHaveBeenCalled();
+    expect(cupoRepo.releaseSpot).not.toHaveBeenCalled();
+  });
+
+  it('mantiene barrera CERRADA y no registra salida si el vehículo nunca ingresó', async () => {
+    const {
+      useCase,
+      cobroRepo,
+      cupoRepo,
+      eventoRepo,
+      findLatestAllowedByPlateAndSede,
+    } = buildUseCase();
+    findLatestAllowedByPlateAndSede.mockResolvedValue(null);
+
+    const result = await useCase.execute({
+      sedeId: 1,
+      placa: 'ZZZ999',
+      confianzaLectura: 96,
+    });
+
+    expect(result).toEqual({
+      requiereValidacionManual: false,
+      resultadoBarrera: 'CERRADA',
+      motivo:
+        'Barrera Cerrada: El vehículo ZZZ999 no tiene un ingreso activo en esta sede',
+      evento: null,
+    });
+    expect(cobroRepo.findByPlateSedeAndOperationalDay).not.toHaveBeenCalled();
+    expect(eventoRepo.create).not.toHaveBeenCalled();
+    expect(cupoRepo.releaseSpot).not.toHaveBeenCalled();
+  });
+
+  it('mantiene barrera CERRADA y no registra salida si el vehículo ya había salido antes', async () => {
+    const {
+      useCase,
+      cobroRepo,
+      cupoRepo,
+      eventoRepo,
+      findLatestAllowedByPlateAndSede,
+    } = buildUseCase();
+    findLatestAllowedByPlateAndSede.mockResolvedValue({
+      id: 101,
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      usuarioId: null,
+      placa: 'ABC123',
+      tipoEvento: 'SALIDA',
+      confianzaLectura: 95,
+      lecturaManual: false,
+      fechaHora: earlyMorningBogota.toISOString(),
+      resultadoBarrera: 'ABIERTA',
+      motivo: 'Barrera Abierta: Pase diario vigente',
+    });
+
+    const result = await useCase.execute({
+      sedeId: 1,
+      placa: 'ABC123',
+      confianzaLectura: 95,
+    });
+
+    expect(result.resultadoBarrera).toBe('CERRADA');
+    expect(result.motivo).toContain('no tiene un ingreso activo');
+    expect(cobroRepo.findByPlateSedeAndOperationalDay).not.toHaveBeenCalled();
     expect(eventoRepo.create).not.toHaveBeenCalled();
     expect(cupoRepo.releaseSpot).not.toHaveBeenCalled();
   });

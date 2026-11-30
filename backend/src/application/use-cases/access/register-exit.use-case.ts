@@ -89,6 +89,22 @@ export class RegisterExitUseCase {
       };
     }
 
+    if (this.eventoAccesoRepository.findLatestAllowedByPlateAndSede) {
+      const latestEvent =
+        await this.eventoAccesoRepository.findLatestAllowedByPlateAndSede(
+          placa,
+          sede.id,
+        );
+      if (!latestEvent || latestEvent.tipoEvento !== 'ENTRADA') {
+        return {
+          requiereValidacionManual: false,
+          resultadoBarrera: 'CERRADA',
+          motivo: `Barrera Cerrada: El vehículo ${placa} no tiene un ingreso activo en esta sede`,
+          evento: null,
+        };
+      }
+    }
+
     const now = this.clock.now();
     const operationalDay = calculateOperationalDay(now);
 
