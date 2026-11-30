@@ -34,11 +34,6 @@ export class ValidacionManualDto {
   @Min(0, { message: 'confianzaOriginal debe estar entre 0 y 100' })
   @Max(100, { message: 'confianzaOriginal debe estar entre 0 y 100' })
   confianzaOriginal?: number;
-
-  @IsOptional()
-  @IsInt({ message: 'usuarioId debe ser un número entero positivo' })
-  @Min(1, { message: 'usuarioId debe ser mayor o igual a 1' })
-  usuarioId?: number;
 }
 
 export class ActualizarUmbralConfianzaDto {

@@ -224,6 +224,65 @@ describe('ValidateManualAccessUseCase (HU-04)', () => {
     expect(cupoRepo.releaseSpot).toHaveBeenCalledWith(1, 'CARRO');
   });
 
+  it('impide salida manual si el vehículo no tiene un ingreso activo en la sede', async () => {
+    const { useCase, cobroConsultaRepo, cupoRepo, eventoRepo } = buildUseCase();
+    eventoRepo.findLatestAllowedByPlateAndSede = jest
+      .fn()
+      .mockResolvedValue(null);
+
+    const result = await useCase.execute({
+      sedeId: 1,
+      tipoEvento: 'SALIDA',
+      accion: 'CONFIRMAR',
+      placaCorregida: 'ZZZ999',
+      confianzaOriginal: 55,
+    });
+
+    expect(result).toEqual({
+      descartado: false,
+      resultadoBarrera: 'CERRADA',
+      motivo:
+        'Barrera Cerrada: El vehículo ZZZ999 no tiene un ingreso activo en esta sede',
+      evento: null,
+      cobro: null,
+    });
+    expect(
+      cobroConsultaRepo.findByPlateSedeAndOperationalDay,
+    ).not.toHaveBeenCalled();
+    expect(eventoRepo.create).not.toHaveBeenCalled();
+    expect(cupoRepo.releaseSpot).not.toHaveBeenCalled();
+  });
+
+  it('anti-passback manual: bloquea ingreso manual si la placa ya figura adentro', async () => {
+    const { useCase, cupoRepo, eventoRepo } = buildUseCase();
+    eventoRepo.findLatestAllowedByPlateAndSede = jest.fn().mockResolvedValue({
+      id: 10,
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      usuarioId: null,
+      placa: 'MNP789',
+      tipoEvento: 'ENTRADA',
+      confianzaLectura: 90,
+      lecturaManual: false,
+      fechaHora: fixedDate.toISOString(),
+      resultadoBarrera: 'ABIERTA',
+      motivo: 'Barrera Abierta: Ingreso registrado correctamente',
+    });
+
+    const result = await useCase.execute({
+      sedeId: 1,
+      tipoEvento: 'ENTRADA',
+      accion: 'CONFIRMAR',
+      placaCorregida: 'MNP789',
+      confianzaOriginal: 60,
+    });
+
+    expect(result.resultadoBarrera).toBe('CERRADA');
+    expect(result.motivo).toContain('ya registra un ingreso activo');
+    expect(cupoRepo.reserveSpot).not.toHaveBeenCalled();
+    expect(eventoRepo.create).not.toHaveBeenCalled();
+  });
+
   it('lanza DomainNotFoundException si la sede no existe', async () => {
     const { useCase, sedeRepo } = buildUseCase();
     sedeRepo.findActiveById.mockResolvedValue(null);

@@ -304,4 +304,82 @@ describe('RegisterEntryUseCase (HU-03)', () => {
 
     expect(cupoRepo.releaseSpot).toHaveBeenCalledWith(1, 'CARRO');
   });
+
+  it('anti-passback: bloquea un segundo ingreso si la placa ya registra una ENTRADA activa sin consumir otro cupo', async () => {
+    const { useCase, cupoRepo, eventoRepo } = buildUseCase();
+    eventoRepo.findLatestAllowedByPlateAndSede = jest.fn().mockResolvedValue({
+      id: 99,
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      usuarioId: null,
+      placa: 'ABC123',
+      tipoEvento: 'ENTRADA',
+      confianzaLectura: 95,
+      lecturaManual: false,
+      fechaHora: fixedDate.toISOString(),
+      resultadoBarrera: 'ABIERTA',
+      motivo: 'Barrera Abierta: Ingreso registrado correctamente',
+    });
+
+    const result = await useCase.execute({
+      sedeId: 1,
+      placa: 'ABC123',
+      confianzaLectura: 95,
+    });
+
+    expect(result).toEqual({
+      requiereValidacionManual: false,
+      resultadoBarrera: 'CERRADA',
+      motivo:
+        'Barrera Cerrada: El vehículo ABC123 ya registra un ingreso activo en esta sede',
+      evento: null,
+      cobro: null,
+    });
+    expect(cupoRepo.reserveSpot).not.toHaveBeenCalled();
+    expect(eventoRepo.create).not.toHaveBeenCalled();
+  });
+
+  it('compensa eliminando el evento y liberando el cupo si falla la generación del cobro', async () => {
+    const { useCase, cupoRepo, eventoRepo, billingGenerator } = buildUseCase();
+    eventoRepo.deleteById = jest.fn().mockResolvedValue(undefined);
+    cupoRepo.findBySedeAndVehicleType.mockResolvedValue({
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      capacidadMaxima: 50,
+      ocupados: 10,
+    });
+    cupoRepo.reserveSpot.mockResolvedValue({
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      capacidadMaxima: 50,
+      ocupados: 11,
+    });
+    eventoRepo.create.mockResolvedValue({
+      id: 404,
+      sedeId: 1,
+      tipoVehiculo: 'CARRO',
+      usuarioId: null,
+      placa: 'ABC123',
+      tipoEvento: 'ENTRADA',
+      confianzaLectura: 95,
+      lecturaManual: false,
+      fechaHora: fixedDate.toISOString(),
+      resultadoBarrera: 'ABIERTA',
+      motivo: 'Barrera Abierta: Ingreso registrado correctamente',
+    });
+    billingGenerator.generateOnEntry.mockRejectedValue(
+      new Error('Tarifa faltante'),
+    );
+
+    await expect(
+      useCase.execute({
+        sedeId: 1,
+        placa: 'ABC123',
+        confianzaLectura: 95,
+      }),
+    ).rejects.toThrow('Tarifa faltante');
+
+    expect(eventoRepo.deleteById).toHaveBeenCalledWith(404);
+    expect(cupoRepo.releaseSpot).toHaveBeenCalledWith(1, 'CARRO');
+  });
 });

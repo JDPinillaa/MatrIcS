@@ -294,6 +294,54 @@ describe('RegisterExitUseCase (HU-07)', () => {
     expect(cupoRepo.releaseSpot).not.toHaveBeenCalled();
   });
 
+  it('bloquea la salida tras cruzar las 06:00 AM si el cobro del día operativo del ingreso sigue PENDIENTE (pernocta)', async () => {
+    // 06:05 AM del 2026-11-17 Bogotá -> nuevo día operativo 2026-11-17, pero ingresó en 2026-11-16
+    const afterSixAm = new Date('2026-11-17T06:05:00-05:00');
+    const { useCase, cobroRepo, cupoRepo, eventoRepo } = buildUseCase(afterSixAm);
+
+    cobroRepo.findByPlateSedeAndOperationalDay
+      .mockResolvedValueOnce(null) // día operativo actual 2026-11-17
+      .mockResolvedValueOnce({
+        id: 77,
+        sedeId: 1,
+        placa: 'ABC123',
+        tipoVehiculo: 'CARRO',
+        fechaDiaOperativo: '2026-11-16',
+        franjaAplicada: 'NOCTURNA',
+        valorAplicado: 2500,
+        estado: 'PENDIENTE',
+        generadoEn: earlyMorningBogota.toISOString(),
+        pagadoEn: null,
+      });
+
+    const result = await useCase.execute({
+      sedeId: 1,
+      placa: 'ABC123',
+      confianzaLectura: 95,
+    });
+
+    expect(result).toEqual({
+      requiereValidacionManual: false,
+      resultadoBarrera: 'CERRADA',
+      motivo: 'Barrera Cerrada: Cobro pendiente de pago',
+      evento: null,
+    });
+    expect(cobroRepo.findByPlateSedeAndOperationalDay).toHaveBeenNthCalledWith(
+      1,
+      'ABC123',
+      1,
+      '2026-11-17',
+    );
+    expect(cobroRepo.findByPlateSedeAndOperationalDay).toHaveBeenNthCalledWith(
+      2,
+      'ABC123',
+      1,
+      '2026-11-16',
+    );
+    expect(eventoRepo.create).not.toHaveBeenCalled();
+    expect(cupoRepo.releaseSpot).not.toHaveBeenCalled();
+  });
+
   it('rechaza formato de placa inválido lanzando BusinessValidationException', async () => {
     const { useCase } = buildUseCase();
 

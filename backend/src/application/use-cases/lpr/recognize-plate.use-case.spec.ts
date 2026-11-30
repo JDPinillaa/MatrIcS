@@ -59,6 +59,27 @@ describe('RecognizePlateUseCase (HU-09)', () => {
     expect(recognizer.recognize).toHaveBeenCalledWith(webp);
   });
 
+  it('acepta imágenes .jfif válidas (JPEG descargado en Windows)', async () => {
+    const { useCase, recognizer } = buildUseCase();
+    const jfif: OcrImageInput = {
+      originalname: 'images.jfif',
+      mimetype: 'image/jpeg',
+      size: 2048,
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    };
+    recognizer.recognize.mockResolvedValue({
+      placa: 'JNU540',
+      confianza: 99.8,
+      origen: 'OCR_FASTAPI',
+      requiereValidacionManual: false,
+      detalle: null,
+    });
+
+    await useCase.execute(jfif);
+
+    expect(recognizer.recognize).toHaveBeenCalledWith(jfif);
+  });
+
   it('rechaza archivos de texto (.txt) con INVALID_IMAGE_FORMAT', async () => {
     const { useCase, recognizer } = buildUseCase();
 

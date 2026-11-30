@@ -6,6 +6,8 @@ export const CUPO_REPOSITORY_PORT = Symbol('CUPO_REPOSITORY_PORT');
  * Puerto segregado para gestionar aforo y cupos de manera atómica por sede y tipo de vehículo (ISP + DIP).
  */
 export interface ICupoRepository {
+  findBySedeId?(sedeId: number): Promise<CupoSnapshot[]>;
+
   findBySedeAndVehicleType(
     sedeId: number,
     tipoVehiculo: VehicleType,

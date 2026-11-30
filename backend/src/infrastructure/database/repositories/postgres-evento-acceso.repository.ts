@@ -113,6 +113,10 @@ export class PostgresEventoAccesoRepository implements IEventoAccesoRepository {
     };
   }
 
+  async deleteById(id: number): Promise<void> {
+    await this.db.query(`DELETE FROM eventos_acceso WHERE id = $1`, [id]);
+  }
+
   async findMany(
     filters: EventoAccesoQueryFilters = {},
   ): Promise<EventoAccesoRecord[]> {
@@ -160,7 +164,8 @@ export class PostgresEventoAccesoRepository implements IEventoAccesoRepository {
        FROM eventos_acceso e
        INNER JOIN tipos_vehiculo tv ON tv.id = e.tipo_vehiculo_id
        ${whereClause}
-       ORDER BY e.fecha_hora DESC, e.id DESC`,
+       ORDER BY e.fecha_hora DESC, e.id DESC
+       LIMIT 500`,
       params,
     );
 

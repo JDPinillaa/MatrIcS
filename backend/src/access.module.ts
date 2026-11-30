@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
+import { GetConfidenceThresholdUseCase } from './application/use-cases/access/get-confidence-threshold.use-case';
+import { GetSedeCapacitiesUseCase } from './application/use-cases/access/get-sede-capacities.use-case';
 import { RegisterEntryUseCase } from './application/use-cases/access/register-entry.use-case';
 import { RegisterExitUseCase } from './application/use-cases/access/register-exit.use-case';
+import { UpdateConfidenceThresholdUseCase } from './application/use-cases/access/update-confidence-threshold.use-case';
 import { GenerateDailyChargeUseCase } from './application/use-cases/billing/generate-daily-charge.use-case';
 import { ValidateManualAccessUseCase } from './application/use-cases/access/validate-manual-access.use-case';
 import { ConsultarCobroPendienteUseCase } from './application/use-cases/caja/consultar-cobro-pendiente.use-case';
@@ -89,6 +92,9 @@ import { QueriesController } from './presentation/controllers/queries.controller
     RegisterEntryUseCase,
     RegisterExitUseCase,
     ValidateManualAccessUseCase,
+    GetConfidenceThresholdUseCase,
+    UpdateConfidenceThresholdUseCase,
+    GetSedeCapacitiesUseCase,
     ConsultarCobroPendienteUseCase,
     RegistrarPagoUseCase,
     ListAccessEventsUseCase,

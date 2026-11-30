@@ -22,7 +22,7 @@ interface FastApiRawResponse {
 }
 
 /**
- * Adaptador HTTP hacia el microservicio Python FastAPI + EasyOCR (Patrón Adapter / HU-09).
+ * Adaptador HTTP hacia el microservicio Python FastAPI + FastALPR (Patrón Adapter / HU-09).
  * Ante caída de red o timeout, degrada de forma controlada al Plan B local sin tumbar el carril.
  */
 @Injectable()

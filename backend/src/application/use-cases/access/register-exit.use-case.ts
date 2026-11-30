@@ -89,8 +89,9 @@ export class RegisterExitUseCase {
       };
     }
 
+    let latestEvent: EventoAccesoRecord | null = null;
     if (this.eventoAccesoRepository.findLatestAllowedByPlateAndSede) {
-      const latestEvent =
+      latestEvent =
         await this.eventoAccesoRepository.findLatestAllowedByPlateAndSede(
           placa,
           sede.id,
@@ -108,12 +109,27 @@ export class RegisterExitUseCase {
     const now = this.clock.now();
     const operationalDay = calculateOperationalDay(now);
 
-    const cobro =
+    let cobro =
       await this.cobroConsultaRepository.findByPlateSedeAndOperationalDay(
         placa,
         sede.id,
         operationalDay,
       );
+
+    // Si el vehículo pernoctó y cruzó las 06:00 AM, verifica el cobro del día operativo del ingreso.
+    if (!cobro && latestEvent) {
+      const entryOperationalDay = calculateOperationalDay(
+        new Date(latestEvent.fechaHora),
+      );
+      if (entryOperationalDay !== operationalDay) {
+        cobro =
+          await this.cobroConsultaRepository.findByPlateSedeAndOperationalDay(
+            placa,
+            sede.id,
+            entryOperationalDay,
+          );
+      }
+    }
 
     const exitState = resolveChargeExitState(cobro);
     const motivo = exitState.obtenerMotivo(tipoVehiculo);
@@ -140,7 +156,12 @@ export class RegisterExitUseCase {
       motivo,
     });
 
-    await this.cupoRepository.releaseSpot(sede.id, tipoVehiculo);
+    try {
+      await this.cupoRepository.releaseSpot(sede.id, tipoVehiculo);
+    } catch (error) {
+      await this.eventoAccesoRepository.deleteById?.(evento.id);
+      throw error;
+    }
 
     return {
       requiereValidacionManual: false,

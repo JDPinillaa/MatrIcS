@@ -32,8 +32,9 @@ export class PostgresCobroCajaRepository implements ICobroCajaRepository {
        ${COBRO_FROM_JOINS}
        WHERE c.placa = $1
          AND c.sede_id = $2
-         AND c.fecha_dia_operativo = $3::date
+         AND c.fecha_dia_operativo <= $3::date
          AND c.estado = 'PENDIENTE'
+       ORDER BY c.fecha_dia_operativo DESC, c.id DESC
        LIMIT 1`,
       [placa, sedeId, fechaDiaOperativo],
     );

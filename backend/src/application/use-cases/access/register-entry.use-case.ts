@@ -27,6 +27,7 @@ import {
   SEDE_CONFIG_REPOSITORY_PORT,
   type ISedeConfigRepository,
 } from '../../../domain/ports/sede-config.repository.port';
+import { ActiveVehicleInsideHandler } from './handlers/active-vehicle-inside.handler';
 import { CapacityReservationHandler } from './handlers/capacity-reservation.handler';
 import { ConfidenceThresholdHandler } from './handlers/confidence-threshold.handler';
 import type { EntryValidationContext } from './handlers/entry-validation.handler';
@@ -85,7 +86,9 @@ export class RegisterEntryUseCase {
     }
 
     const validationChain = new ConfidenceThresholdHandler();
-    validationChain.setNext(new CapacityReservationHandler(this.cupoRepository));
+    validationChain
+      .setNext(new ActiveVehicleInsideHandler(this.eventoAccesoRepository))
+      .setNext(new CapacityReservationHandler(this.cupoRepository));
 
     const context: EntryValidationContext = {
       sede,
@@ -128,13 +131,21 @@ export class RegisterEntryUseCase {
       throw error;
     }
 
-    const cobro = await this.billingGenerator.generateOnEntry({
-      sedeId: sede.id,
-      eventoIngresoId: evento.id,
-      placa,
-      tipoVehiculo,
-      fechaHora: now,
-    });
+    let cobro: CobroSummary | null;
+    try {
+      cobro = await this.billingGenerator.generateOnEntry({
+        sedeId: sede.id,
+        eventoIngresoId: evento.id,
+        placa,
+        tipoVehiculo,
+        fechaHora: now,
+      });
+    } catch (error) {
+      // Compensación completa: si falla la generación del cobro, revierte el evento y el cupo.
+      await this.eventoAccesoRepository.deleteById?.(evento.id);
+      await this.cupoRepository.releaseSpot(sede.id, tipoVehiculo);
+      throw error;
+    }
 
     return {
       requiereValidacionManual: false,

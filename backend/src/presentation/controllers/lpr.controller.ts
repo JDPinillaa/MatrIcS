@@ -14,6 +14,8 @@ import type {
 } from '../../domain/ports/plate-ocr-recognizer.port';
 import { Roles } from '../auth/auth.decorators';
 
+const MAX_UPLOAD_BUFFER_BYTES = 6 * 1024 * 1024;
+
 /**
  * Reconocimiento LPR/OCR de imágenes en carril: restringido al rol OPERADOR (HU-01 / HU-09).
  */
@@ -24,7 +26,11 @@ export class LprController {
 
   @Post('reconocer')
   @HttpCode(HttpStatus.OK)
-  @UseInterceptors(FileInterceptor('imagen'))
+  @UseInterceptors(
+    FileInterceptor('imagen', {
+      limits: { fileSize: MAX_UPLOAD_BUFFER_BYTES },
+    }),
+  )
   async reconocerPlaca(
     @UploadedFile() file: OcrImageInput | undefined,
   ): Promise<OcrRecognitionResult> {

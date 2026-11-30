@@ -4,12 +4,16 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Inject,
   Param,
   ParseIntPipe,
   Post,
   Put,
 } from '@nestjs/common';
+import { GetConfidenceThresholdUseCase } from '../../application/use-cases/access/get-confidence-threshold.use-case';
+import {
+  GetSedeCapacitiesUseCase,
+  type SedeCapacitiesSummary,
+} from '../../application/use-cases/access/get-sede-capacities.use-case';
 import {
   RegisterEntryUseCase,
   type RegisterEntryResult,
@@ -18,25 +22,22 @@ import {
   RegisterExitUseCase,
   type RegisterExitResult,
 } from '../../application/use-cases/access/register-exit.use-case';
+import { UpdateConfidenceThresholdUseCase } from '../../application/use-cases/access/update-confidence-threshold.use-case';
 import {
   ValidateManualAccessUseCase,
   type ValidateManualAccessResult,
 } from '../../application/use-cases/access/validate-manual-access.use-case';
 import type { SedeConfig } from '../../domain/access/access.types';
-import { DomainNotFoundException } from '../../domain/exceptions/domain-not-found.exception';
-import {
-  SEDE_CONFIG_REPOSITORY_PORT,
-  type ISedeConfigRepository,
-} from '../../domain/ports/sede-config.repository.port';
-import { Roles } from '../auth/auth.decorators';
+import type { UsuarioAutenticado } from '../../domain/auth/auth.types';
+import { CurrentUser, Roles } from '../auth/auth.decorators';
 import { RegistroAccesoDto } from '../dto/registro-acceso.dto';
 import {
   ActualizarUmbralConfianzaDto,
   ValidacionManualDto,
 } from '../dto/validacion-manual.dto';
-                                                                                                                                 
-/**                                                                                                                              
- * Operación de carriles de entrada y salida: exclusiva del rol OPERADOR (HU-01).                                                
+
+/**
+ * Operación de carriles de entrada y salida: exclusiva del rol OPERADOR (HU-01).
  */
 @Roles('OPERADOR')
 @Controller()
@@ -45,8 +46,9 @@ export class AccessController {
     private readonly registerEntryUseCase: RegisterEntryUseCase,
     private readonly registerExitUseCase: RegisterExitUseCase,
     private readonly validateManualAccessUseCase: ValidateManualAccessUseCase,
-    @Inject(SEDE_CONFIG_REPOSITORY_PORT)
-    private readonly sedeConfigRepository: ISedeConfigRepository,
+    private readonly getConfidenceThresholdUseCase: GetConfidenceThresholdUseCase,
+    private readonly updateConfidenceThresholdUseCase: UpdateConfidenceThresholdUseCase,
+    private readonly getSedeCapacitiesUseCase: GetSedeCapacitiesUseCase,
   ) {}
 
   @Post('accesos/ingreso')
@@ -64,6 +66,7 @@ export class AccessController {
   @HttpCode(HttpStatus.OK)
   async validarLecturaManual(
     @Body() dto: ValidacionManualDto,
+    @CurrentUser() usuario: UsuarioAutenticado | undefined,
   ): Promise<ValidateManualAccessResult> {
     return this.validateManualAccessUseCase.execute({
       sedeId: dto.sedeId,
@@ -71,7 +74,7 @@ export class AccessController {
       accion: dto.accion,
       placaCorregida: dto.placaCorregida,
       confianzaOriginal: dto.confianzaOriginal,
-      usuarioId: dto.usuarioId,
+      usuarioId: usuario?.id,
     });
   }
 
@@ -90,17 +93,18 @@ export class AccessController {
   @Roles('ADMINISTRADOR', 'OPERADOR')
   @Get('sedes/:sedeId/umbral-confianza')
   async obtenerUmbralConfianza(
-    @Param('sedeId', ParseIntPipe) sedeId: number, 
+    @Param('sedeId', ParseIntPipe) sedeId: number,
   ): Promise<SedeConfig> {
-    const sede = await this.sedeConfigRepository.findActiveById(sedeId);
-    if (!sede) {
-      throw new DomainNotFoundException(
-        `No se encontró una sede activa con id ${sedeId}.`,
-        'SITE_NOT_FOUND',
-      );
-    }
-    return sede;
-  } 
+    return this.getConfidenceThresholdUseCase.execute(sedeId);
+  }
+
+  @Roles('ADMINISTRADOR', 'OPERADOR')
+  @Get('sedes/:sedeId/cupos')
+  async obtenerCuposSede(
+    @Param('sedeId', ParseIntPipe) sedeId: number,
+  ): Promise<SedeCapacitiesSummary> {
+    return this.getSedeCapacitiesUseCase.execute(sedeId);
+  }
 
   @Roles('ADMINISTRADOR')
   @Put('sedes/:sedeId/umbral-confianza')
@@ -108,19 +112,9 @@ export class AccessController {
     @Param('sedeId', ParseIntPipe) sedeId: number,
     @Body() dto: ActualizarUmbralConfianzaDto,
   ): Promise<SedeConfig> {
-    const updated = this.sedeConfigRepository.updateConfidenceThreshold
-      ? await this.sedeConfigRepository.updateConfidenceThreshold(
-          sedeId,
-          dto.umbralConfianza,
-        )
-      : null;
-
-    if (!updated) {
-      throw new DomainNotFoundException( 
-        `No se encontró una sede activa con id ${sedeId}.`, 
-        'SITE_NOT_FOUND',
-      );
-    }
-    return updated;
+    return this.updateConfidenceThresholdUseCase.execute(
+      sedeId,
+      dto.umbralConfianza,
+    );
   }
 }

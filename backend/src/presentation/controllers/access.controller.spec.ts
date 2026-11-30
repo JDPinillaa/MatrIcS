@@ -1,8 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { GetConfidenceThresholdUseCase } from '../../application/use-cases/access/get-confidence-threshold.use-case';
+import { GetSedeCapacitiesUseCase } from '../../application/use-cases/access/get-sede-capacities.use-case';
 import { RegisterEntryUseCase } from '../../application/use-cases/access/register-entry.use-case';
 import { RegisterExitUseCase } from '../../application/use-cases/access/register-exit.use-case';
+import { UpdateConfidenceThresholdUseCase } from '../../application/use-cases/access/update-confidence-threshold.use-case';
 import { ValidateManualAccessUseCase } from '../../application/use-cases/access/validate-manual-access.use-case';
 import { configureApp } from '../../bootstrap';
 import type { EventoAccesoRecord } from '../../domain/access/access.types';
@@ -45,6 +48,7 @@ describe('AccessController HTTP Integration (HU-03 & HU-07)', () => {
       updateConfidenceThreshold: jest.fn(),
     };
     cupoRepo = {
+      findBySedeId: jest.fn(),
       findBySedeAndVehicleType: jest.fn(),
       reserveSpot: jest.fn(),
       releaseSpot: jest.fn(),
@@ -73,6 +77,9 @@ describe('AccessController HTTP Integration (HU-03 & HU-07)', () => {
         RegisterEntryUseCase,
         RegisterExitUseCase,
         ValidateManualAccessUseCase,
+        GetConfidenceThresholdUseCase,
+        UpdateConfidenceThresholdUseCase,
+        GetSedeCapacitiesUseCase,
       ],
     }).compile();
 
@@ -381,5 +388,36 @@ describe('AccessController HTTP Integration (HU-03 & HU-07)', () => {
       activa: true,
     });
     expect(sedeRepo.updateConfidenceThreshold).toHaveBeenCalledWith(1, 85);
+  });
+
+  it('GET /sedes/:sedeId/cupos retorna el resumen operativo de cupos y umbral para el carril', async () => {
+    (cupoRepo.findBySedeId as jest.Mock).mockResolvedValue([
+      { sedeId: 1, tipoVehiculo: 'CARRO', capacidadMaxima: 50, ocupados: 12 },
+      { sedeId: 1, tipoVehiculo: 'MOTO', capacidadMaxima: 30, ocupados: 5 },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .get('/sedes/1/cupos')
+      .expect(200);
+
+    expect(response.body).toEqual({
+      sedeId: 1,
+      nombreSede: 'Sede Principal',
+      umbralConfianza: 80,
+      cupos: [
+        {
+          tipoVehiculo: 'CARRO',
+          capacidadMaxima: 50,
+          ocupados: 12,
+          disponibles: 38,
+        },
+        {
+          tipoVehiculo: 'MOTO',
+          capacidadMaxima: 30,
+          ocupados: 5,
+          disponibles: 25,
+        },
+      ],
+    });
   });
 });

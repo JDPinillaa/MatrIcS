@@ -98,7 +98,7 @@ CREATE TABLE eventos_acceso(
     CONSTRAINT fk_eventos_sede FOREIGN KEY (sede_id) REFERENCES sedes (id),
     CONSTRAINT fk_eventos_tipo FOREIGN KEY (tipo_vehiculo_id) REFERENCES tipos_vehiculo (id),
     CONSTRAINT fk_eventos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id),
-    CONSTRAINT ck_eventos_placa_formato CHECK (placa ~ '^[A-Z]{3}[0-9]{2}[0-9A-Z]$'),
+    CONSTRAINT ck_eventos_placa_formato CHECK (placa ~ '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'),
     CONSTRAINT ck_eventos_tipo_evento CHECK (tipo_evento IN ('ENTRADA', 'SALIDA')),
     CONSTRAINT ck_eventos_confianza CHECK (confianza_lectura BETWEEN 0 AND 100),
     CONSTRAINT ck_eventos_barrera CHECK (resultado_barrera IN ('ABIERTA', 'CERRADA', 'LLENO')),
@@ -124,7 +124,7 @@ CREATE TABLE cobros (
     CONSTRAINT uq_cobros_placa_sede_dia UNIQUE (placa, sede_id, fecha_dia_operativo),
     -- Cada evento de ingreso genera como máximo un cobro.
     CONSTRAINT uq_cobros_evento_ingreso UNIQUE (evento_ingreso_id),
-    CONSTRAINT ck_cobros_placa_formato  CHECK (placa ~ '^[A-Z]{3}[0-9]{2}[0-9A-Z]$'),
+    CONSTRAINT ck_cobros_placa_formato  CHECK (placa ~ '^[A-Z]{3}[0-9]{2}[0-9A-Z]?$'),
     CONSTRAINT ck_cobros_valor          CHECK (valor_aplicado >= 0),
     CONSTRAINT ck_cobros_estado         CHECK (estado IN ('PENDIENTE', 'PAGADO', 'EXENTO', 'ANULADO')),
     -- Un cobro exento no tiene valor a pagar.

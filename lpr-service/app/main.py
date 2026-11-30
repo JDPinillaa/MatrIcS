@@ -12,6 +12,7 @@ from PIL import Image, ImageOps
 
 PLATE_PATTERN = re.compile(r"([A-Z]{3}[0-9]{2}[0-9A-Z]?)")
 ALLOWED_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 DEFAULT_DETECTOR_MODEL = "yolo-v9-t-384-license-plate-end2end"
 DEFAULT_OCR_MODEL = "cct-xs-v2-global-model"
@@ -117,9 +118,14 @@ async def recognize_plate(imagen: UploadFile = File(...)):
             detail="Formato no soportado. Envíe una imagen .jpg, .png o .webp.",
         )
 
-    raw_bytes = await imagen.read()
+    raw_bytes = await imagen.read(MAX_IMAGE_BYTES + 1)
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="La imagen está vacía.")
+    if len(raw_bytes) > MAX_IMAGE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="La imagen supera el tamaño máximo permitido de 5 MB.",
+        )
 
     try:
         pil_img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw_bytes))).convert(
